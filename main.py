@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from app.config import APP_NAME, APP_VERSION
+from config import APP_NAME, APP_VERSION
 
 # Initialize FastAPI
 app = FastAPI(
@@ -34,7 +34,7 @@ def health_check():
 
 
 # Chat endpoint
-from app.agent.service import generate_response
+from agent.service import generate_response
 
 
 @app.post("/chat")
