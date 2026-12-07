@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+streamlit
+pydantic
+sqlalchemy
+python-dotenv
+pypdf
+faiss-cpu
+openai
+azure-ai-projects>=2.3.0
+azure-identity
