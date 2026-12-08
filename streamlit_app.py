@@ -16,6 +16,7 @@ st.set_page_config(
 # ----------------------------------
 
 API_URL = "http://127.0.0.1:8000/chat"
+DOCUMENT_UPLOAD_URL = "http://127.0.0.1:8000/documents/upload"
 
 # ----------------------------------
 # 3. Custom CSS
@@ -69,138 +70,160 @@ st.divider()
 # ----------------------------------
 
 with st.sidebar:
-
     st.title("HR Assistant")
-
     st.write("Your AI-powered HR support system.")
-
     st.divider()
-
     st.subheader("Features")
-
     st.write("📋 HR Policy Information")
     st.write("🏖️ Leave Management")
     st.write("🕒 Attendance Information")
     st.write("💰 Payroll Queries")
     st.write("👥 Employee Support")
-
     st.divider()
 
     if st.button("🗑️ Clear Chat", use_container_width=True):
-
         st.session_state.messages = []
-
         st.rerun()
 
     st.caption("AI HR Assistant | Version 1.0")
 
 # ----------------------------------
-# 6. Initialize Chat History
+# 6. Chat and document tabs
 # ----------------------------------
 
 if "messages" not in st.session_state:
-
     st.session_state.messages = []
 
-# ----------------------------------
-# 7. Welcome Message
-# ----------------------------------
+chat_tab, documents_tab = st.tabs(["💬 Chat", "📚 Upload documents"])
 
-if not st.session_state.messages:
+with chat_tab:
+    if not st.session_state.messages:
+        st.info(
+            "Hello! 👋 Welcome to the AI HR Assistant. "
+            "Ask me anything about HR policies, "
+            "leave, attendance, payroll or employee procedures."
+        )
 
-    st.info(
-        "Hello! 👋 Welcome to the AI HR Assistant. "
-        "Ask me anything about HR policies, "
-        "leave, attendance, payroll or employee procedures."
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    user_input = st.chat_input("Ask your HR-related question...")
+
+    if user_input:
+        with st.chat_message("user"):
+            st.markdown(user_input)
+
+        st.session_state.messages.append({
+            "role": "user",
+            "content": user_input
+        })
+
+        with st.chat_message("assistant"):
+            with st.spinner("HR Assistant is thinking..."):
+                try:
+                    response = requests.post(
+                        API_URL,
+                        json={"message": user_input},
+                        timeout=60
+                    )
+                    response.raise_for_status()
+                    result = response.json()
+                    assistant_response = result["response"]
+
+                except requests.exceptions.ConnectionError:
+                    assistant_response = (
+                        "Unable to connect to the backend. "
+                        "Please make sure FastAPI is running."
+                    )
+
+                except requests.exceptions.Timeout:
+                    assistant_response = (
+                        "The request timed out. Please try again."
+                    )
+
+                except requests.exceptions.RequestException as error:
+                    assistant_response = f"An API error occurred: {error}"
+
+                except (ValueError, KeyError):
+                    assistant_response = (
+                        "The backend returned an invalid response."
+                    )
+
+            st.markdown(assistant_response)
+
+        st.session_state.messages.append({
+            "role": "assistant",
+            "content": assistant_response
+        })
+
+with documents_tab:
+    st.subheader("Add documents to the HR knowledge base")
+    st.write(
+        "Upload PDF or TXT files. The assistant will retrieve relevant passages "
+        "from these files when answering your questions."
+    )
+    st.caption(
+        "Uploaded text is kept in the FastAPI process memory and is cleared "
+        "when that process restarts. Scanned PDFs without selectable text are not supported."
     )
 
-# ----------------------------------
-# 8. Display Previous Messages
-# ----------------------------------
+    uploaded_files = st.file_uploader(
+        "Choose PDF or TXT documents",
+        type=["pdf", "txt"],
+        accept_multiple_files=True,
+        key="hr_documents"
+    )
 
-for message in st.session_state.messages:
-
-    with st.chat_message(message["role"]):
-
-        st.markdown(message["content"])
-
-# ----------------------------------
-# 9. User Input
-# ----------------------------------
-
-user_input = st.chat_input(
-    "Ask your HR-related question..."
-)
-
-if user_input:
-
-    # Display user message
-
-    with st.chat_message("user"):
-
-        st.markdown(user_input)
-
-    # Store user message
-
-    st.session_state.messages.append({
-        "role": "user",
-        "content": user_input
-    })
-
-    # ----------------------------------
-    # 10. Connect to FastAPI
-    # ----------------------------------
-
-    with st.chat_message("assistant"):
-
-        with st.spinner("HR Assistant is thinking..."):
-
+    if st.button(
+        "Add documents to knowledge base",
+        type="primary",
+        disabled=not uploaded_files,
+        key="upload_hr_documents"
+    ):
+        for uploaded_file in uploaded_files:
             try:
-
                 response = requests.post(
-                    API_URL,
-                    json={"message": user_input},
-                    timeout=60
+                    DOCUMENT_UPLOAD_URL,
+                    files={
+                        "file": (
+                            uploaded_file.name,
+                            uploaded_file.getvalue(),
+                            uploaded_file.type or "application/octet-stream"
+                        )
+                    },
+                    timeout=120
                 )
-
                 response.raise_for_status()
-
                 result = response.json()
-
-                assistant_response = result["response"]
+                st.success(
+                    f"Added {result['filename']} "
+                    f"({result['chunks_added']} text chunks)."
+                )
 
             except requests.exceptions.ConnectionError:
-
-                assistant_response = (
-                    "Unable to connect to the backend. "
-                    "Please make sure FastAPI is running."
+                st.error(
+                    "Unable to reach FastAPI. Start the backend, then try again."
                 )
+                break
 
             except requests.exceptions.Timeout:
-
-                assistant_response = (
-                    "The request timed out. Please try again."
-                )
+                st.error(f"Uploading {uploaded_file.name} timed out.")
 
             except requests.exceptions.RequestException as error:
-
-                assistant_response = (
-                    f"An API error occurred: {error}"
+                detail = ""
+                if error.response is not None:
+                    try:
+                        detail = error.response.json().get("detail", "")
+                    except ValueError:
+                        detail = error.response.text
+                st.error(
+                    f"Could not upload {uploaded_file.name}: "
+                    f"{detail or error}"
                 )
 
             except (ValueError, KeyError):
-
-                assistant_response = (
-                    "The backend returned an invalid response."
+                st.error(
+                    f"The backend returned an invalid response for "
+                    f"{uploaded_file.name}."
                 )
-
-        st.markdown(assistant_response)
-
-    # ----------------------------------
-    # 11. Store Assistant Response
-    # ----------------------------------
-
-    st.session_state.messages.append({
-        "role": "assistant",
-        "content": assistant_response
-    })
