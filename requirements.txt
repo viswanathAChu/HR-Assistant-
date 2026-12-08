@@ -9,3 +9,6 @@ faiss-cpu
 openai
 azure-ai-projects>=2.3.0
 azure-identity
+fastapi
+python-multipart
+azure-ai-projects
