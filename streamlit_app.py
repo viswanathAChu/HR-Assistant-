@@ -209,7 +209,26 @@ section[data-testid="stSidebar"] .stButton > button:hover {
 [data-testid="stChatInput"]:focus-within {
     border-color: var(--gold); box-shadow: 0 0 0 2px rgba(176,141,60,.25);
 }
-[data-testid="stChatInput"] textarea { color: var(--ink); }
+[data-testid="stChatInput"] textarea {
+    color: #ffffff !important;
+    caret-color: #ffffff;
+}
+/* Keep the chat box fixed at the bottom of the window */
+div[data-testid="stChatInput"] {
+    position: fixed;
+    bottom: 1rem;
+    left: 21%;
+    right: 3%;
+    width: auto;
+    transform: none;
+    z-index: 1000;
+    background: var(--paper);
+}
+
+/* Leave room so the last message can scroll above the fixed box */
+.block-container {
+    padding-bottom: 8rem;
+}
 
 /* ---------- Buttons ---------- */
 .stButton > button {
@@ -396,7 +415,13 @@ with chat_tab:
     st.session_state.pending_prompt = None
 
     if prompt:
-        handle_prompt(prompt)
+        st.session_state.messages.append({"role": "user", "content": prompt})
+
+        with st.spinner("Consulting the knowledge base..."):
+            answer = ask_backend(prompt)
+
+        st.session_state.messages.append({"role": "assistant", "content": answer})
+        st.rerun()
 
 # ============ KNOWLEDGE BASE ============
 with documents_tab:
