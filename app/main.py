@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from app.config import APP_NAME, APP_VERSION
+from app.agent.service import generate_response
+from document_router import router as documents_router
 
 # Initialize FastAPI
 app = FastAPI(
@@ -14,6 +16,7 @@ app = FastAPI(
 # Request schema
 class ChatRequest(BaseModel):
     message: str
+    conversation_id: str | None = None
 
 
 # Root endpoint
@@ -29,20 +32,22 @@ def home():
 @app.get("/health")
 def health_check():
     return {
-        "status": "healthy"
+        "status": "online"
     }
-
-
-# Chat endpoint
-from app.agent.service import generate_response
 
 
 @app.post("/chat")
 def chat(request: ChatRequest):
-
-    response = generate_response(request.message)
+    response, conversation_id = generate_response(
+        request.message,
+        conversation_id=request.conversation_id,
+    )
 
     return {
         "user_message": request.message,
-        "response": response
+        "response": response,
+        "conversation_id": conversation_id,
     }
+
+
+app.include_router(documents_router)
