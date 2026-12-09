@@ -1,4 +1,5 @@
 import base64
+from html import escape as html_escape
 from pathlib import Path
 
 import requests
@@ -19,6 +20,7 @@ st.set_page_config(
 # ----------------------------------
 
 BASE_URL = "http://127.0.0.1:8000"
+HEALTH_URL = f"{BASE_URL}/health"
 API_URL = f"{BASE_URL}/chat"
 DOCUMENT_UPLOAD_URL = f"{BASE_URL}/documents/upload"
 DOCUMENTS_URL = f"{BASE_URL}/documents"
@@ -287,31 +289,61 @@ st.markdown(CSS.replace("__BG__", background_data_uri()), unsafe_allow_html=True
 # 5. Helpers
 # ----------------------------------
 
-def fetch_documents():
-    """Return (documents, backend_online)."""
+def check_backend():
+    """Return whether the FastAPI process is responding."""
     try:
-        r = requests.get(DOCUMENTS_URL, timeout=5)
+        r = requests.get(HEALTH_URL, timeout=3)
         r.raise_for_status()
-        return r.json(), True
-    except requests.exceptions.RequestException:
-        return [], False
-    except ValueError:
-        return [], True
+        return r.json().get("status") == "online"
+    except (requests.exceptions.RequestException, ValueError):
+        return False
 
 
-def ask_backend(prompt: str) -> str:
+def fetch_documents():
+    """Return (documents, error); document listing is separate from API health."""
     try:
-        response = requests.post(API_URL, json={"message": prompt}, timeout=90)
+        response = requests.get(DOCUMENTS_URL, timeout=10)
         response.raise_for_status()
-        return response.json()["response"]
-    except requests.exceptions.ConnectionError:
-        return "Unable to connect to the backend. Please make sure FastAPI is running."
-    except requests.exceptions.Timeout:
-        return "The request timed out. Please try again."
+        return response.json(), None
     except requests.exceptions.RequestException as error:
-        return f"An API error occurred: {error}"
+        detail = ""
+        if error.response is not None:
+            try:
+                detail = error.response.json().get("detail", "")
+            except ValueError:
+                detail = error.response.text
+        return [], detail or str(error)
+    except ValueError:
+        return [], "The backend returned an invalid document list."
+
+
+def ask_backend(prompt: str, conversation_id: str | None):
+    payload = {"message": prompt}
+    if conversation_id:
+        payload["conversation_id"] = conversation_id
+
+    try:
+        response = requests.post(API_URL, json=payload, timeout=300)
+        response.raise_for_status()
+        result = response.json()
+        answer = result.get("response")
+        if not isinstance(answer, str) or not answer.strip():
+            return "The Foundry agent returned an empty answer. Check that the agent is configured with File Search and has a ready vector store.", conversation_id
+        return answer, result.get("conversation_id", conversation_id)
+    except requests.exceptions.ConnectionError:
+        return "Unable to connect to FastAPI. Please make sure the backend is running.", conversation_id
+    except requests.exceptions.Timeout:
+        return "The request timed out while waiting for the Foundry agent. Please try again.", conversation_id
+    except requests.exceptions.RequestException as error:
+        detail = ""
+        if error.response is not None:
+            try:
+                detail = error.response.json().get("detail", "")
+            except ValueError:
+                detail = error.response.text
+        return f"The Foundry request failed: {detail or error}", conversation_id
     except (ValueError, KeyError):
-        return "The backend returned an invalid response."
+        return "The backend returned an invalid response.", conversation_id
 
 
 def handle_prompt(prompt: str):
@@ -321,7 +353,10 @@ def handle_prompt(prompt: str):
 
     with st.chat_message("assistant", avatar="🏛️"):
         with st.spinner("Consulting the knowledge base..."):
-            answer = ask_backend(prompt)
+            answer, conversation_id = ask_backend(
+                prompt, st.session_state.foundry_conversation_id
+            )
+            st.session_state.foundry_conversation_id = conversation_id
         st.markdown(answer)
     st.session_state.messages.append({"role": "assistant", "content": answer})
 
@@ -334,8 +369,11 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
 if "pending_prompt" not in st.session_state:
     st.session_state.pending_prompt = None
+if "foundry_conversation_id" not in st.session_state:
+    st.session_state.foundry_conversation_id = None
 
-documents, backend_online = fetch_documents()
+backend_online = check_backend()
+documents, documents_error = fetch_documents()
 
 # ----------------------------------
 # 7. Sidebar
@@ -352,7 +390,8 @@ with st.sidebar:
     else:
         st.markdown('<div class="side-item">Backend &nbsp;<span class="status-bad">● Offline</span></div>',
                     unsafe_allow_html=True)
-    st.markdown(f'<div class="side-item">Documents in agent &nbsp;<b>{len(documents)}</b></div>',
+    document_count = len(documents) if not documents_error else "Unavailable"
+    st.markdown(f'<div class="side-item">Documents in agent &nbsp;<b>{document_count}</b></div>',
                 unsafe_allow_html=True)
 
     st.divider()
@@ -364,6 +403,7 @@ with st.sidebar:
     st.divider()
     if st.button("Clear conversation", use_container_width=True):
         st.session_state.messages = []
+        st.session_state.foundry_conversation_id = None
         st.rerun()
 
     st.caption("AI HR Assistant · Version 3.0")
@@ -417,8 +457,10 @@ with chat_tab:
     if prompt:
         st.session_state.messages.append({"role": "user", "content": prompt})
 
-        with st.spinner("Consulting the knowledge base..."):
-            answer = ask_backend(prompt)
+        with st.spinner("Consulting the Foundry agent..."):
+            answer, st.session_state.foundry_conversation_id = ask_backend(
+                prompt, st.session_state.foundry_conversation_id
+            )
 
         st.session_state.messages.append({"role": "assistant", "content": answer})
         st.rerun()
@@ -504,9 +546,12 @@ with documents_tab:
     st.divider()
     st.subheader("Documents in the agent")
 
-    if not documents:
+    if documents_error:
+        st.warning(f"Could not load documents from the Foundry File Search store: {documents_error}")
+
+    if not documents and not documents_error:
         st.info("No documents yet. Upload your first file above.")
-    else:
+    elif documents:
         for doc in documents:
             col_a, col_b = st.columns([7, 1])
             with col_a:
@@ -514,8 +559,9 @@ with documents_tab:
                     status_html = '<span class="ok">✔ Indexed</span>'
                 else:
                     status_html = f'<span class="wait">◌ {doc.get("status", "unknown")}</span>'
+                safe_filename = html_escape(str(doc.get("filename", "Unnamed document")))
                 st.markdown(
-                    f'<div class="doc-card"><div class="doc-name">{doc["filename"]}</div>'
+                    f'<div class="doc-card"><div class="doc-name">{safe_filename}</div>'
                     f'<div class="doc-meta">{status_html} &nbsp;·&nbsp; '
                     f'{doc.get("size_kb", 0):,.1f} KB &nbsp;·&nbsp; '
                     f'{doc.get("uploaded_at", "")[:16].replace("T", " ")}</div></div>',
