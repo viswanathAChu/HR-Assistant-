@@ -3,10 +3,9 @@
 from functools import lru_cache
 
 from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
+from azure.identity import AzureCliCredential
 from fastapi import HTTPException
 
-from app.agent.instructions import HR_AGENT_INSTRUCTIONS
 from app.config import AZURE_AI_PROJECT_ENDPOINT, FOUNDRY_AGENT_NAME
 
 
@@ -26,10 +25,12 @@ def _foundry_client():
     try:
         project = AIProjectClient(
             endpoint=AZURE_AI_PROJECT_ENDPOINT,
-            credential=DefaultAzureCredential(),
+            credential=AzureCliCredential(),
             allow_preview=True,
         )
-        return project.get_openai_client()
+        # Use the existing agent endpoint so Foundry applies its saved
+        # instructions and File Search tools.
+        return project.get_openai_client(agent_name=FOUNDRY_AGENT_NAME)
     except Exception as error:
         raise HTTPException(
             status_code=503,
@@ -37,24 +38,15 @@ def _foundry_client():
         ) from error
 
 
-def generate_response(message: str, conversation_id: str | None = None) -> tuple[str, str]:
-    """Return the Foundry agent's answer and conversation ID for follow-ups."""
-    openai = _foundry_client()
+def generate_response(
+    message: str, conversation_id: str | None = None
+) -> tuple[str, str | None]:
+    """Return one answer from the configured Foundry agent."""
+    agent_openai = _foundry_client()
     try:
-        if not conversation_id:
-            conversation_id = openai.conversations.create().id
-
-        response = openai.responses.create(
-            conversation=conversation_id,
-            input=message.strip(),
-            instructions=HR_AGENT_INSTRUCTIONS,
-            extra_body={
-                "agent_reference": {
-                    "name": FOUNDRY_AGENT_NAME,
-                    "type": "agent_reference",
-                }
-            },
-        )
+        # Send only the prompt; the named-agent endpoint applies the saved
+        # instructions and tools configured on the Foundry agent.
+        response = agent_openai.responses.create(input=message.strip())
         answer = response.output_text
         if not answer or not answer.strip():
             raise HTTPException(
@@ -64,7 +56,7 @@ def generate_response(message: str, conversation_id: str | None = None) -> tuple
                     "available and its File Search vector store has finished indexing."
                 ),
             )
-        return answer, conversation_id
+        return answer, None
     except HTTPException:
         raise
     except Exception as error:
