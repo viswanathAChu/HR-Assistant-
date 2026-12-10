@@ -22,11 +22,10 @@ st.set_page_config(
 BASE_URL = "http://127.0.0.1:8000"
 HEALTH_URL = f"{BASE_URL}/health"
 API_URL = f"{BASE_URL}/chat"
-DOCUMENT_UPLOAD_URL = f"{BASE_URL}/documents/upload"
 DOCUMENTS_URL = f"{BASE_URL}/documents"
 
 # Optional: save your own banking photo here to replace the classical-bank
-# illustration. A soft ivory veil is applied so text stays readable.
+# illustration. A soft HDFC-blue veil is applied so text stays readable.
 BACKGROUND_IMAGE_PATH = Path("assets/bank_bg.jpg")
 
 QUICK_PROMPTS = {
@@ -97,7 +96,7 @@ def background_data_uri() -> str:
 
 
 # ----------------------------------
-# 4. Custom CSS (classic navy / ivory / gold)
+# 4. Custom CSS (classic navy / ivory / gold + HDFC blue background)
 # ----------------------------------
 
 CSS = """
@@ -114,6 +113,8 @@ CSS = """
     --ink: #1c2a40;
     --muted: #6b7790;
     --green: #2e6b4f;
+    --hdfc-blue: #004C8F;
+    --hdfc-red: #ED1C24;
 }
 
 /* ---------- Base ---------- */
@@ -122,7 +123,7 @@ html, body, .stApp, .stMarkdown, p, li, label, input, textarea, button {
 }
 .stApp {
     background:
-        linear-gradient(180deg, rgba(250,246,238,.80) 0%, rgba(250,246,238,.93) 55%, rgba(250,246,238,.97) 100%),
+        linear-gradient(180deg, rgba(0,76,143,.90) 0%, rgba(0,76,143,.95) 55%, rgba(0,60,115,.98) 100%),
         url("__BG__") center bottom / cover fixed no-repeat;
     color: var(--ink);
 }
@@ -134,6 +135,10 @@ h1, h2, h3, h4 {
     letter-spacing: .3px;
 }
 .stApp p, .stApp li, .stApp label { color: var(--ink); }
+
+/* Text that sits directly on the blue background */
+.on-blue { color: #ffffff !important; font-style: italic; margin: 6px 0 8px 0; }
+[data-testid="stSpinner"] * { color: #ffffff !important; }
 
 /* ---------- Hero ---------- */
 .hero {
@@ -425,153 +430,37 @@ st.markdown(
 )
 
 # ----------------------------------
-# 9. Tabs
+# 9. Chat (Knowledge Base tab removed)
 # ----------------------------------
 
-chat_tab, documents_tab = st.tabs(["Conversation", "Knowledge Base"])
-
-# ============ CHAT ============
-with chat_tab:
-
-    if not st.session_state.messages:
-        st.info(
-            "Welcome. Ask about HR policies, leave, attendance, payroll, "
-            "or any document you have added to the knowledge base."
-        )
-        st.markdown("*Suggested questions*")
-        cols = st.columns(len(QUICK_PROMPTS))
-        for col, (label, prompt_text) in zip(cols, QUICK_PROMPTS.items()):
-            if col.button(label, use_container_width=True, key=f"qp_{label}"):
-                st.session_state.pending_prompt = prompt_text
-                st.rerun()
-
-    for message in st.session_state.messages:
-        avatar = "👤" if message["role"] == "user" else "🏛️"
-        with st.chat_message(message["role"], avatar=avatar):
-            st.markdown(message["content"])
-
-    user_input = st.chat_input("Ask your HR-related question...")
-    prompt = user_input or st.session_state.pending_prompt
-    st.session_state.pending_prompt = None
-
-    if prompt:
-        st.session_state.messages.append({"role": "user", "content": prompt})
-
-        with st.spinner("Consulting the Foundry agent..."):
-            answer, st.session_state.foundry_conversation_id = ask_backend(
-                prompt, st.session_state.foundry_conversation_id
-            )
-
-        st.session_state.messages.append({"role": "assistant", "content": answer})
-        st.rerun()
-
-# ============ KNOWLEDGE BASE ============
-with documents_tab:
-
-    total_kb = sum(d.get("size_kb", 0) for d in documents)
-    ready = sum(1 for d in documents if d.get("status") == "completed")
-
-    c1, c2, c3 = st.columns(3)
-    for col, num, label in [
-        (c1, f"{len(documents)}", "Documents"),
-        (c2, f"{total_kb:,.0f} KB", "Total size"),
-        (c3, f"{ready}", "Indexed in agent"),
-    ]:
-        col.markdown(
-            f'<div class="metric-card"><div class="metric-num">{num}</div>'
-            f'<div class="metric-label">{label}</div></div>',
-            unsafe_allow_html=True,
-        )
-
-    st.write("")
-    st.subheader("Add documents to the Foundry agent")
-    st.write(
-        "Upload employee work documents, procedures, policies and role descriptions. "
-        "They are stored in your Azure AI Foundry agent so it can answer from them."
+if not st.session_state.messages:
+    st.info(
+        "Welcome. Ask about HR policies, leave, attendance, payroll, "
+        "or any document you have added to the knowledge base."
     )
-    st.caption("Supported: PDF, TXT, DOCX, MD. Scanned PDFs without selectable text are not supported.")
-
-    uploaded_files = st.file_uploader(
-        "Select one or more documents",
-        type=["pdf", "txt", "docx", "md"],
-        accept_multiple_files=True,
-        key="hr_documents",
-    )
-
-    if st.button(
-        "Upload to Foundry agent",
-        type="primary",
-        disabled=not uploaded_files,
-        key="upload_hr_documents",
-        use_container_width=True,
-    ):
-        progress = st.progress(0.0, text="Starting upload...")
-        done = False
-
-        for i, uploaded_file in enumerate(uploaded_files, start=1):
-            progress.progress((i - 1) / len(uploaded_files), text=f"Uploading {uploaded_file.name}...")
-            try:
-                response = requests.post(
-                    DOCUMENT_UPLOAD_URL,
-                    files={"file": (uploaded_file.name, uploaded_file.getvalue(),
-                                    uploaded_file.type or "application/octet-stream")},
-                    timeout=300,  # Foundry indexing can take a while
-                )
-                response.raise_for_status()
-                result = response.json()
-                st.success(f"{result['filename']} is now part of the agent's knowledge base.")
-                done = True
-
-            except requests.exceptions.ConnectionError:
-                st.error("Unable to reach FastAPI. Start the backend, then try again.")
-                break
-            except requests.exceptions.Timeout:
-                st.error(f"Uploading {uploaded_file.name} timed out.")
-            except requests.exceptions.RequestException as error:
-                detail = ""
-                if error.response is not None:
-                    try:
-                        detail = error.response.json().get("detail", "")
-                    except ValueError:
-                        detail = error.response.text
-                st.error(f"Could not upload {uploaded_file.name}: {detail or error}")
-            except (ValueError, KeyError):
-                st.error(f"The backend returned an invalid response for {uploaded_file.name}.")
-
-        progress.progress(1.0, text="Done")
-        if done:
-            st.toast("Knowledge base updated", icon="✅")
+    st.markdown('<div class="on-blue">Suggested questions</div>', unsafe_allow_html=True)
+    cols = st.columns(len(QUICK_PROMPTS))
+    for col, (label, prompt_text) in zip(cols, QUICK_PROMPTS.items()):
+        if col.button(label, use_container_width=True, key=f"qp_{label}"):
+            st.session_state.pending_prompt = prompt_text
             st.rerun()
 
-    st.divider()
-    st.subheader("Documents in the agent")
+for message in st.session_state.messages:
+    avatar = "👤" if message["role"] == "user" else "🏛️"
+    with st.chat_message(message["role"], avatar=avatar):
+        st.markdown(message["content"])
 
-    if documents_error:
-        st.warning(f"Could not load documents from the Foundry File Search store: {documents_error}")
+user_input = st.chat_input("Ask your HR-related question...")
+prompt = user_input or st.session_state.pending_prompt
+st.session_state.pending_prompt = None
 
-    if not documents and not documents_error:
-        st.info("No documents yet. Upload your first file above.")
-    elif documents:
-        for doc in documents:
-            col_a, col_b = st.columns([7, 1])
-            with col_a:
-                if doc.get("status") == "completed":
-                    status_html = '<span class="ok">✔ Indexed</span>'
-                else:
-                    status_html = f'<span class="wait">◌ {doc.get("status", "unknown")}</span>'
-                safe_filename = html_escape(str(doc.get("filename", "Unnamed document")))
-                st.markdown(
-                    f'<div class="doc-card"><div class="doc-name">{safe_filename}</div>'
-                    f'<div class="doc-meta">{status_html} &nbsp;·&nbsp; '
-                    f'{doc.get("size_kb", 0):,.1f} KB &nbsp;·&nbsp; '
-                    f'{doc.get("uploaded_at", "")[:16].replace("T", " ")}</div></div>',
-                    unsafe_allow_html=True,
-                )
-            with col_b:
-                if st.button("Remove", key=f"del_{doc['id']}", help="Remove from agent"):
-                    try:
-                        requests.delete(f"{DOCUMENTS_URL}/{doc['id']}", timeout=60).raise_for_status()
-                        st.rerun()
-                    except requests.exceptions.RequestException as error:
-                        st.error(f"Delete failed: {error}")
-                        
+if prompt:
+    st.session_state.messages.append({"role": "user", "content": prompt})
+
+    with st.spinner("Consulting the Foundry agent..."):
+        answer, st.session_state.foundry_conversation_id = ask_backend(
+            prompt, st.session_state.foundry_conversation_id
+        )
+
+    st.session_state.messages.append({"role": "assistant", "content": answer})
+    st.rerun()
