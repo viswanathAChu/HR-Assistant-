@@ -6,7 +6,6 @@ from azure.ai.projects import AIProjectClient
 from azure.identity import DefaultAzureCredential
 from fastapi import HTTPException
 
-from app.agent.instructions import HR_AGENT_INSTRUCTIONS
 from app.config import AZURE_AI_PROJECT_ENDPOINT, FOUNDRY_AGENT_NAME
 
 
@@ -47,7 +46,6 @@ def generate_response(message: str, conversation_id: str | None = None) -> tuple
         response = openai.responses.create(
             conversation=conversation_id,
             input=message.strip(),
-            instructions=HR_AGENT_INSTRUCTIONS,
             extra_body={
                 "agent_reference": {
                     "name": FOUNDRY_AGENT_NAME,

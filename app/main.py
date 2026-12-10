@@ -51,3 +51,4 @@ def chat(request: ChatRequest):
 
 
 app.include_router(documents_router)
+
