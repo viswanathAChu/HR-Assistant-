@@ -47,6 +47,3 @@ def chat(request: ChatRequest):
         "response": response,
         "conversation_id": conversation_id,
     }
-
-
-app.include_router(documents_router)
