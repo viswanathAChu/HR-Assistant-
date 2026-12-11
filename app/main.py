@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 from app.config import APP_NAME, APP_VERSION
 from app.agent.service import generate_response
-from document_router import router as documents_router
+
 
 # Initialize FastAPI
 app = FastAPI(
@@ -49,6 +49,4 @@ def chat(request: ChatRequest):
         "conversation_id": conversation_id,
     }
 
-
-app.include_router(documents_router)
 
