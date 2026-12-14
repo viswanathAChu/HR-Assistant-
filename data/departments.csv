@@ -1,0 +1,9 @@
+department_id,department_name,department_code,manager_employee_id
+1,Human Resources,HR,EMP0001
+2,Finance,FIN,EMP0002
+3,Engineering,ENG,EMP0003
+4,Sales,SAL,EMP0004
+5,Operations,OPS,EMP0005
+6,Customer Support,CS,EMP0006
+7,Legal & Compliance,LEG,EMP0007
+8,Information Technology,IT,EMP0008
