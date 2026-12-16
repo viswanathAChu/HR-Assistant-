@@ -1,0 +1,151 @@
+employee_id,first_name,last_name,work_email,department_id,designation,manager_employee_id,location_city,location_state,country,employment_type,joining_date,employment_status
+EMP0001,Abuthahir,,abuthahir@example.com,1,HR Manager,,Hyderabad,Telangana,India,Full-time,2022-09-10,On Leave
+EMP0002,Hafiz,,hafiz@example.com,2,Payroll Specialist,,Coimbatore,Tamil Nadu,India,Full-time,2025-09-03,Active
+EMP0003,Aakhil,,aakhil@example.com,3,Senior Developer,,Chennai,Tamil Nadu,India,Full-time,2020-07-31,Active
+EMP0004,Viswa,,viswa@example.com,4,Account Manager,,Pune,Maharashtra,India,Full-time,2021-02-01,Active
+EMP0005,Afran,,afran@example.com,5,Process Associate,,Pune,Maharashtra,India,Full-time,2022-09-25,Active
+EMP0006,Pooja,Iyer,pooja.iyer.6@example.com,6,Support Associate,,Coimbatore,Tamil Nadu,India,Full-time,2019-02-17,Active
+EMP0007,Pooja,Reddy,pooja.reddy.7@example.com,7,Compliance Analyst,,Kochi,Kerala,India,Full-time,2018-02-02,Active
+EMP0008,Rahul,Bose,rahul.bose.8@example.com,8,Cloud Engineer,,Kolkata,West Bengal,India,Contract,2020-02-16,Active
+EMP0009,Sanjay,Patel,sanjay.patel.9@example.com,1,HR Manager,EMP0001,Kolkata,West Bengal,India,Full-time,2025-12-22,Active
+EMP0010,Anil,Das,anil.das.10@example.com,2,Accountant,EMP0002,Thiruvananthapuram,Kerala,India,Full-time,2020-12-21,Active
+EMP0011,Riya,Jain,riya.jain.11@example.com,3,QA Engineer,EMP0003,Bengaluru,Karnataka,India,Full-time,2021-11-26,Active
+EMP0012,Nikhil,Jain,nikhil.jain.12@example.com,4,Account Manager,EMP0004,Coimbatore,Tamil Nadu,India,Contract,2020-03-30,Active
+EMP0013,Rahul,Thomas,rahul.thomas.13@example.com,5,Operations Executive,EMP0005,Kolkata,West Bengal,India,Contract,2018-08-09,Active
+EMP0014,Kavya,Kapoor,kavya.kapoor.14@example.com,6,Customer Success Executive,EMP0006,Bengaluru,Karnataka,India,Full-time,2020-04-22,Active
+EMP0015,Manish,Singh,manish.singh.15@example.com,7,Compliance Analyst,EMP0007,Thiruvananthapuram,Kerala,India,Full-time,2022-05-19,Active
+EMP0016,Divya,Singh,divya.singh.16@example.com,8,Cloud Engineer,EMP0008,Mumbai,Maharashtra,India,Full-time,2018-05-07,Active
+EMP0017,Priya,Bose,priya.bose.17@example.com,1,Talent Acquisition Specialist,EMP0001,Delhi,Delhi,India,Intern,2020-09-01,Active
+EMP0018,Ananya,Thomas,ananya.thomas.18@example.com,2,Payroll Specialist,EMP0002,Pune,Maharashtra,India,Full-time,2019-02-28,Active
+EMP0019,Kiran,Singh,kiran.singh.19@example.com,3,Software Engineer,EMP0003,Kolkata,West Bengal,India,Full-time,2021-01-17,Active
+EMP0020,Ananya,Iyer,ananya.iyer.20@example.com,4,Account Manager,EMP0004,Chennai,Tamil Nadu,India,Full-time,2019-06-11,Active
+EMP0021,Diya,Jain,diya.jain.21@example.com,5,Operations Executive,EMP0005,Mumbai,Maharashtra,India,Full-time,2025-12-24,Exited
+EMP0022,Sneha,Jain,sneha.jain.22@example.com,6,Support Associate,EMP0006,Kolkata,West Bengal,India,Contract,2019-04-05,Active
+EMP0023,Manish,Iyer,manish.iyer.23@example.com,7,Compliance Manager,EMP0007,Kochi,Kerala,India,Full-time,2023-06-21,Active
+EMP0024,Sana,Das,sana.das.24@example.com,8,IT Support Engineer,EMP0008,Hyderabad,Telangana,India,Full-time,2025-06-09,Active
+EMP0025,Maya,Singh,maya.singh.25@example.com,1,HR Executive,EMP0001,Coimbatore,Tamil Nadu,India,Contract,2025-01-18,Exited
+EMP0026,Arjun,Iyer,arjun.iyer.26@example.com,2,Accountant,EMP0002,Chennai,Tamil Nadu,India,Contract,2021-03-04,Active
+EMP0027,Rohan,Verma,rohan.verma.27@example.com,3,QA Engineer,EMP0003,Pune,Maharashtra,India,Full-time,2023-08-23,Active
+EMP0028,Nikhil,Rao,nikhil.rao.28@example.com,4,Sales Manager,EMP0004,Kolkata,West Bengal,India,Full-time,2018-01-11,Active
+EMP0029,Aarav,Verma,aarav.verma.29@example.com,5,Process Associate,EMP0005,Kolkata,West Bengal,India,Full-time,2022-09-01,Active
+EMP0030,Kavya,Singh,kavya.singh.30@example.com,6,Support Associate,EMP0006,Coimbatore,Tamil Nadu,India,Full-time,2020-09-06,Active
+EMP0031,Anjali,Kumar,anjali.kumar.31@example.com,7,Legal Associate,EMP0007,Pune,Maharashtra,India,Full-time,2023-05-16,Active
+EMP0032,Anil,Reddy,anil.reddy.32@example.com,8,System Administrator,EMP0008,Thiruvananthapuram,Kerala,India,Full-time,2022-05-06,Active
+EMP0033,Meera,Reddy,meera.reddy.33@example.com,1,HR Executive,EMP0001,Mumbai,Maharashtra,India,Full-time,2026-01-21,Active
+EMP0034,Farhan,Khan,farhan.khan.34@example.com,2,Finance Analyst,EMP0002,Mumbai,Maharashtra,India,Full-time,2024-10-01,Active
+EMP0035,Priya,Pillai,priya.pillai.35@example.com,3,QA Engineer,EMP0003,Hyderabad,Telangana,India,Full-time,2025-03-26,Active
+EMP0036,Rahul,Bose,rahul.bose.36@example.com,4,Account Manager,EMP0004,Kolkata,West Bengal,India,Full-time,2025-06-09,Active
+EMP0037,Sanjay,Nair,sanjay.nair.37@example.com,5,Process Associate,EMP0005,Chennai,Tamil Nadu,India,Full-time,2019-03-01,Active
+EMP0038,Aditya,Mishra,aditya.mishra.38@example.com,6,Customer Success Executive,EMP0006,Hyderabad,Telangana,India,Full-time,2020-03-17,Active
+EMP0039,Meera,Menon,meera.menon.39@example.com,7,Legal Associate,EMP0007,Kochi,Kerala,India,Full-time,2024-05-23,Active
+EMP0040,Anjali,Verma,anjali.verma.40@example.com,8,System Administrator,EMP0008,Bengaluru,Karnataka,India,Contract,2019-07-31,Active
+EMP0041,Aarav,Gupta,aarav.gupta.41@example.com,1,HR Manager,EMP0001,Chennai,Tamil Nadu,India,Full-time,2021-08-10,Active
+EMP0042,Sanjay,Jain,sanjay.jain.42@example.com,2,Payroll Specialist,EMP0002,Bengaluru,Karnataka,India,Contract,2024-05-27,On Leave
+EMP0043,Sneha,Nair,sneha.nair.43@example.com,3,Software Engineer,EMP0003,Mumbai,Maharashtra,India,Full-time,2022-09-18,Active
+EMP0044,Lakshmi,Kumar,lakshmi.kumar.44@example.com,4,Sales Executive,EMP0004,Kochi,Kerala,India,Full-time,2023-10-18,Active
+EMP0045,Divya,Das,divya.das.45@example.com,5,Operations Manager,EMP0005,Kolkata,West Bengal,India,Full-time,2023-02-14,Active
+EMP0046,Ishaan,Patel,ishaan.patel.46@example.com,6,Support Associate,EMP0006,Kochi,Kerala,India,Full-time,2024-05-24,Active
+EMP0047,Anil,Kumar,anil.kumar.47@example.com,7,Compliance Analyst,EMP0007,Kolkata,West Bengal,India,Full-time,2024-03-26,Active
+EMP0048,Manish,Gupta,manish.gupta.48@example.com,8,System Administrator,EMP0008,Thiruvananthapuram,Kerala,India,Full-time,2018-09-10,Active
+EMP0049,Diya,Verma,diya.verma.49@example.com,1,HR Manager,EMP0001,Kochi,Kerala,India,Full-time,2024-04-15,Active
+EMP0050,Kiran,Kumar,kiran.kumar.50@example.com,2,Finance Analyst,EMP0002,Hyderabad,Telangana,India,Full-time,2022-06-07,Active
+EMP0051,Neha,Das,neha.das.51@example.com,3,Software Engineer,EMP0003,Hyderabad,Telangana,India,Full-time,2025-11-29,Active
+EMP0052,Anjali,Nair,anjali.nair.52@example.com,4,Account Manager,EMP0004,Hyderabad,Telangana,India,Contract,2024-12-17,On Leave
+EMP0053,Manish,Sharma,manish.sharma.53@example.com,5,Operations Executive,EMP0005,Thiruvananthapuram,Kerala,India,Full-time,2021-05-17,Active
+EMP0054,Diya,Patel,diya.patel.54@example.com,6,Support Lead,EMP0006,Coimbatore,Tamil Nadu,India,Full-time,2020-04-20,Active
+EMP0055,Anil,Iyer,anil.iyer.55@example.com,7,Legal Associate,EMP0007,Coimbatore,Tamil Nadu,India,Full-time,2021-10-03,Active
+EMP0056,Neha,Pillai,neha.pillai.56@example.com,8,System Administrator,EMP0008,Pune,Maharashtra,India,Full-time,2022-08-27,Active
+EMP0057,Meera,Bose,meera.bose.57@example.com,1,Talent Acquisition Specialist,EMP0001,Mumbai,Maharashtra,India,Full-time,2020-05-03,Active
+EMP0058,Neha,Khan,neha.khan.58@example.com,2,Payroll Specialist,EMP0002,Bengaluru,Karnataka,India,Full-time,2021-12-03,Active
+EMP0059,Kavya,Verma,kavya.verma.59@example.com,3,Software Engineer,EMP0003,Pune,Maharashtra,India,Contract,2019-05-15,Active
+EMP0060,Pooja,Nair,pooja.nair.60@example.com,4,Sales Manager,EMP0004,Kochi,Kerala,India,Full-time,2025-08-12,Active
+EMP0061,Ananya,Thomas,ananya.thomas.61@example.com,5,Operations Manager,EMP0005,Bengaluru,Karnataka,India,Full-time,2020-02-12,Active
+EMP0062,Riya,Menon,riya.menon.62@example.com,6,Support Lead,EMP0006,Kolkata,West Bengal,India,Full-time,2018-12-08,Active
+EMP0063,Anjali,Patel,anjali.patel.63@example.com,7,Legal Associate,EMP0007,Delhi,Delhi,India,Full-time,2019-09-12,Active
+EMP0064,Aarav,Gupta,aarav.gupta.64@example.com,8,Cloud Engineer,EMP0008,Delhi,Delhi,India,Full-time,2020-02-06,Active
+EMP0065,Rohan,Patel,rohan.patel.65@example.com,1,Talent Acquisition Specialist,EMP0001,Mumbai,Maharashtra,India,Full-time,2021-06-08,Active
+EMP0066,Anil,Das,anil.das.66@example.com,2,Payroll Specialist,EMP0002,Chennai,Tamil Nadu,India,Full-time,2019-05-25,Active
+EMP0067,Priya,Shetty,priya.shetty.67@example.com,3,QA Engineer,EMP0003,Kolkata,West Bengal,India,Contract,2025-07-05,Active
+EMP0068,Anil,Mishra,anil.mishra.68@example.com,4,Sales Executive,EMP0004,Mumbai,Maharashtra,India,Full-time,2024-08-02,Exited
+EMP0069,Nikhil,Bose,nikhil.bose.69@example.com,5,Operations Manager,EMP0005,Mumbai,Maharashtra,India,Full-time,2023-11-16,Active
+EMP0070,Neha,Bose,neha.bose.70@example.com,6,Customer Success Executive,EMP0006,Thiruvananthapuram,Kerala,India,Full-time,2021-08-31,Active
+EMP0071,Rohan,Reddy,rohan.reddy.71@example.com,7,Compliance Manager,EMP0007,Pune,Maharashtra,India,Intern,2018-12-14,Active
+EMP0072,Dev,Shetty,dev.shetty.72@example.com,8,System Administrator,EMP0008,Kochi,Kerala,India,Full-time,2020-02-12,On Leave
+EMP0073,Pooja,Das,pooja.das.73@example.com,1,HR Executive,EMP0001,Pune,Maharashtra,India,Full-time,2026-02-18,Active
+EMP0074,Aarav,Singh,aarav.singh.74@example.com,2,Finance Analyst,EMP0002,Kolkata,West Bengal,India,Full-time,2023-10-25,Active
+EMP0075,Arjun,Thomas,arjun.thomas.75@example.com,3,Software Engineer,EMP0003,Delhi,Delhi,India,Full-time,2025-03-20,Active
+EMP0076,Kiran,Jain,kiran.jain.76@example.com,4,Account Manager,EMP0004,Thiruvananthapuram,Kerala,India,Full-time,2024-08-07,Active
+EMP0077,Ananya,Gupta,ananya.gupta.77@example.com,5,Operations Executive,EMP0005,Hyderabad,Telangana,India,Full-time,2021-05-02,Active
+EMP0078,Kavya,Iyer,kavya.iyer.78@example.com,6,Support Lead,EMP0006,Bengaluru,Karnataka,India,Full-time,2025-01-08,Active
+EMP0079,Sana,Mishra,sana.mishra.79@example.com,7,Compliance Manager,EMP0007,Delhi,Delhi,India,Full-time,2019-04-16,Active
+EMP0080,Anil,Pillai,anil.pillai.80@example.com,8,IT Support Engineer,EMP0008,Coimbatore,Tamil Nadu,India,Full-time,2021-05-17,Active
+EMP0081,Pooja,Jain,pooja.jain.81@example.com,1,HR Executive,EMP0001,Hyderabad,Telangana,India,Full-time,2020-09-03,Active
+EMP0082,Maya,Gupta,maya.gupta.82@example.com,2,Finance Analyst,EMP0002,Coimbatore,Tamil Nadu,India,Full-time,2020-07-24,Active
+EMP0083,Rahul,Singh,rahul.singh.83@example.com,3,Software Engineer,EMP0003,Coimbatore,Tamil Nadu,India,Full-time,2026-03-14,Active
+EMP0084,Manish,Gupta,manish.gupta.84@example.com,4,Sales Executive,EMP0004,Pune,Maharashtra,India,Full-time,2018-02-06,Active
+EMP0085,Neha,Mishra,neha.mishra.85@example.com,5,Operations Executive,EMP0005,Thiruvananthapuram,Kerala,India,Contract,2023-09-08,Active
+EMP0086,Aditi,Gupta,aditi.gupta.86@example.com,6,Support Lead,EMP0006,Bengaluru,Karnataka,India,Full-time,2024-07-04,Active
+EMP0087,Pooja,Singh,pooja.singh.87@example.com,7,Legal Associate,EMP0007,Thiruvananthapuram,Kerala,India,Full-time,2024-02-17,Active
+EMP0088,Divya,Patel,divya.patel.88@example.com,8,Cloud Engineer,EMP0008,Kolkata,West Bengal,India,Full-time,2023-12-17,Active
+EMP0089,Pooja,Shetty,pooja.shetty.89@example.com,1,HR Manager,EMP0001,Delhi,Delhi,India,Full-time,2018-04-15,Active
+EMP0090,Diya,Nair,diya.nair.90@example.com,2,Payroll Specialist,EMP0002,Pune,Maharashtra,India,Full-time,2022-04-14,Active
+EMP0091,Ishaan,Das,ishaan.das.91@example.com,3,Data Analyst,EMP0003,Coimbatore,Tamil Nadu,India,Full-time,2019-04-07,Active
+EMP0092,Sanjay,Singh,sanjay.singh.92@example.com,4,Account Manager,EMP0004,Mumbai,Maharashtra,India,Contract,2019-09-02,Active
+EMP0093,Ananya,Verma,ananya.verma.93@example.com,5,Operations Manager,EMP0005,Bengaluru,Karnataka,India,Full-time,2019-09-08,Active
+EMP0094,Nikhil,Kapoor,nikhil.kapoor.94@example.com,6,Customer Success Executive,EMP0006,Bengaluru,Karnataka,India,Full-time,2020-04-07,Active
+EMP0095,Aditya,Jain,aditya.jain.95@example.com,7,Compliance Manager,EMP0007,Kochi,Kerala,India,Full-time,2025-06-05,Active
+EMP0096,Ananya,Pillai,ananya.pillai.96@example.com,8,IT Support Engineer,EMP0008,Kochi,Kerala,India,Full-time,2019-05-02,Active
+EMP0097,Aditya,Shetty,aditya.shetty.97@example.com,1,Talent Acquisition Specialist,EMP0001,Kochi,Kerala,India,Full-time,2022-06-03,Active
+EMP0098,Diya,Jain,diya.jain.98@example.com,2,Finance Analyst,EMP0002,Mumbai,Maharashtra,India,Full-time,2023-09-21,Active
+EMP0099,Priya,Kumar,priya.kumar.99@example.com,3,QA Engineer,EMP0003,Chennai,Tamil Nadu,India,Full-time,2021-01-20,Active
+EMP0100,Aditi,Rao,aditi.rao.100@example.com,4,Account Manager,EMP0004,Chennai,Tamil Nadu,India,Full-time,2024-10-04,Active
+EMP0101,Diya,Verma,diya.verma.101@example.com,5,Operations Manager,EMP0005,Mumbai,Maharashtra,India,Contract,2022-05-27,Active
+EMP0102,Neha,Kapoor,neha.kapoor.102@example.com,6,Customer Success Executive,EMP0006,Kochi,Kerala,India,Full-time,2021-09-23,Active
+EMP0103,Ishaan,Kumar,ishaan.kumar.103@example.com,7,Compliance Analyst,EMP0007,Hyderabad,Telangana,India,Full-time,2021-01-10,Active
+EMP0104,Divya,Rao,divya.rao.104@example.com,8,System Administrator,EMP0008,Hyderabad,Telangana,India,Full-time,2019-09-09,On Leave
+EMP0105,Aditi,Mishra,aditi.mishra.105@example.com,1,HR Executive,EMP0001,Bengaluru,Karnataka,India,Full-time,2018-09-15,Active
+EMP0106,Joseph,Patel,joseph.patel.106@example.com,2,Finance Analyst,EMP0002,Hyderabad,Telangana,India,Full-time,2019-01-29,On Leave
+EMP0107,Pooja,Nair,pooja.nair.107@example.com,3,Data Analyst,EMP0003,Pune,Maharashtra,India,Contract,2023-11-03,On Leave
+EMP0108,Diya,Rao,diya.rao.108@example.com,4,Sales Executive,EMP0004,Coimbatore,Tamil Nadu,India,Full-time,2026-01-14,Active
+EMP0109,Vikram,Kumar,vikram.kumar.109@example.com,5,Operations Executive,EMP0005,Hyderabad,Telangana,India,Full-time,2019-11-26,Active
+EMP0110,Sneha,Jain,sneha.jain.110@example.com,6,Customer Success Executive,EMP0006,Coimbatore,Tamil Nadu,India,Full-time,2023-09-11,Active
+EMP0111,Anil,Das,anil.das.111@example.com,7,Legal Associate,EMP0007,Pune,Maharashtra,India,Full-time,2022-02-01,Active
+EMP0112,Lakshmi,Patel,lakshmi.patel.112@example.com,8,Cloud Engineer,EMP0008,Pune,Maharashtra,India,Full-time,2021-12-25,Active
+EMP0113,Farhan,Sharma,farhan.sharma.113@example.com,1,Talent Acquisition Specialist,EMP0001,Kolkata,West Bengal,India,Full-time,2019-04-22,Active
+EMP0114,Sanjay,Iyer,sanjay.iyer.114@example.com,2,Accountant,EMP0002,Chennai,Tamil Nadu,India,Full-time,2022-03-04,Active
+EMP0115,Rohan,Verma,rohan.verma.115@example.com,3,Senior Developer,EMP0003,Kolkata,West Bengal,India,Full-time,2025-11-19,Active
+EMP0116,Farhan,Pillai,farhan.pillai.116@example.com,4,Sales Manager,EMP0004,Kochi,Kerala,India,Full-time,2025-03-04,Active
+EMP0117,Aditi,Sharma,aditi.sharma.117@example.com,5,Operations Executive,EMP0005,Kochi,Kerala,India,Full-time,2020-02-23,Active
+EMP0118,Aarav,Jain,aarav.jain.118@example.com,6,Support Associate,EMP0006,Bengaluru,Karnataka,India,Full-time,2023-09-29,Active
+EMP0119,Rohan,Thomas,rohan.thomas.119@example.com,7,Legal Associate,EMP0007,Bengaluru,Karnataka,India,Full-time,2026-01-28,Active
+EMP0120,Pooja,Kumar,pooja.kumar.120@example.com,8,Cloud Engineer,EMP0008,Thiruvananthapuram,Kerala,India,Full-time,2019-03-04,Active
+EMP0121,Aarav,Patel,aarav.patel.121@example.com,1,HR Manager,EMP0001,Mumbai,Maharashtra,India,Full-time,2019-11-21,Active
+EMP0122,Ishaan,Nair,ishaan.nair.122@example.com,2,Payroll Specialist,EMP0002,Kolkata,West Bengal,India,Full-time,2018-11-20,Active
+EMP0123,Neha,Khan,neha.khan.123@example.com,3,QA Engineer,EMP0003,Bengaluru,Karnataka,India,Full-time,2023-11-25,Active
+EMP0124,Rahul,Gupta,rahul.gupta.124@example.com,4,Account Manager,EMP0004,Kolkata,West Bengal,India,Full-time,2022-05-30,Active
+EMP0125,Rohan,Nair,rohan.nair.125@example.com,5,Operations Manager,EMP0005,Kochi,Kerala,India,Full-time,2023-09-08,Active
+EMP0126,Pooja,Khan,pooja.khan.126@example.com,6,Customer Success Executive,EMP0006,Thiruvananthapuram,Kerala,India,Contract,2022-08-13,Active
+EMP0127,Divya,Nair,divya.nair.127@example.com,7,Compliance Manager,EMP0007,Chennai,Tamil Nadu,India,Full-time,2023-04-24,Active
+EMP0128,Maya,Nair,maya.nair.128@example.com,8,System Administrator,EMP0008,Coimbatore,Tamil Nadu,India,Full-time,2026-01-30,Active
+EMP0129,Maya,Sharma,maya.sharma.129@example.com,1,HR Manager,EMP0001,Delhi,Delhi,India,Full-time,2025-09-30,Active
+EMP0130,Nikhil,Kapoor,nikhil.kapoor.130@example.com,2,Payroll Specialist,EMP0002,Chennai,Tamil Nadu,India,Contract,2024-12-28,Active
+EMP0131,Rohan,Bose,rohan.bose.131@example.com,3,Software Engineer,EMP0003,Coimbatore,Tamil Nadu,India,Contract,2022-08-11,Active
+EMP0132,Aarav,Nair,aarav.nair.132@example.com,4,Sales Executive,EMP0004,Coimbatore,Tamil Nadu,India,Full-time,2020-09-03,Active
+EMP0133,Neha,Jain,neha.jain.133@example.com,5,Operations Manager,EMP0005,Pune,Maharashtra,India,Full-time,2020-01-09,Active
+EMP0134,Anil,Rao,anil.rao.134@example.com,6,Customer Success Executive,EMP0006,Pune,Maharashtra,India,Full-time,2023-07-30,Active
+EMP0135,Neha,Verma,neha.verma.135@example.com,7,Compliance Analyst,EMP0007,Delhi,Delhi,India,Full-time,2021-08-21,Active
+EMP0136,Sanjay,Nair,sanjay.nair.136@example.com,8,IT Support Engineer,EMP0008,Delhi,Delhi,India,Full-time,2019-05-15,Active
+EMP0137,Joseph,Menon,joseph.menon.137@example.com,1,HR Executive,EMP0001,Chennai,Tamil Nadu,India,Full-time,2023-01-14,Active
+EMP0138,Lakshmi,Kumar,lakshmi.kumar.138@example.com,2,Accountant,EMP0002,Kochi,Kerala,India,Full-time,2020-02-28,Active
+EMP0139,Rohan,Khan,rohan.khan.139@example.com,3,Data Analyst,EMP0003,Pune,Maharashtra,India,Full-time,2020-11-01,Active
+EMP0140,Farhan,Verma,farhan.verma.140@example.com,4,Sales Executive,EMP0004,Hyderabad,Telangana,India,Full-time,2020-08-17,Active
+EMP0141,Nikhil,Reddy,nikhil.reddy.141@example.com,5,Operations Executive,EMP0005,Bengaluru,Karnataka,India,Full-time,2019-04-11,Active
+EMP0142,Nikhil,Kapoor,nikhil.kapoor.142@example.com,6,Customer Success Executive,EMP0006,Mumbai,Maharashtra,India,Contract,2023-08-26,Active
+EMP0143,Kavya,Iyer,kavya.iyer.143@example.com,7,Compliance Analyst,EMP0007,Kolkata,West Bengal,India,Full-time,2022-12-18,Active
+EMP0144,Arjun,Menon,arjun.menon.144@example.com,8,System Administrator,EMP0008,Kochi,Kerala,India,Full-time,2025-08-15,Active
+EMP0145,Rohan,Jain,rohan.jain.145@example.com,1,Talent Acquisition Specialist,EMP0001,Pune,Maharashtra,India,Intern,2023-04-30,Active
+EMP0146,Riya,Khan,riya.khan.146@example.com,2,Accountant,EMP0002,Kolkata,West Bengal,India,Full-time,2023-05-10,Active
+EMP0147,Nikhil,Singh,nikhil.singh.147@example.com,3,Data Analyst,EMP0003,Kolkata,West Bengal,India,Full-time,2023-02-20,Active
+EMP0148,Aditi,Rao,aditi.rao.148@example.com,4,Sales Executive,EMP0004,Delhi,Delhi,India,Full-time,2018-07-30,Active
+EMP0149,Sneha,Rao,sneha.rao.149@example.com,5,Operations Manager,EMP0005,Chennai,Tamil Nadu,India,Full-time,2019-11-10,Active
+EMP0150,Kiran,Pillai,kiran.pillai.150@example.com,6,Support Associate,EMP0006,Pune,Maharashtra,India,Contract,2021-01-02,Active

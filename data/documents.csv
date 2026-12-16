@@ -1,0 +1,9 @@
+document_id,document_title,category,source_type,source_url,notes
+DOC001,Government of India Labour Codes,Labour law,External official reference,https://www.labour.gov.in/offerings/schemes-and-services/details/labour-codes-gzNzQzMtQWa,Download current codes/rules/FAQs; verify state-specific applicability.
+DOC002,Income Tax Department TDS Rates,Tax / payroll,External official reference,https://www.incometaxindia.gov.in/w/tds-rates-1,Reference only; payroll calculations need tax-year-specific validation.
+DOC003,Income Tax e-Filing TDS Compliance,Tax / payroll,External official reference,https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/tds-compliance,Official employer TDS compliance guidance.
+DOC004,Sample Company Leave Policy,Leave policy,Fictional internal policy required,,Create a clearly labelled demo policy; do not represent as law.
+DOC005,Sample Payroll Process SOP,Payroll,Fictional internal policy required,,Create a demo payroll SOP with approval and escalation steps.
+DOC006,Sample Reimbursement Policy,Expenses,Fictional internal policy required,,"Create demo expense categories, limits and approval workflow."
+DOC007,Sample Attendance and Work From Home Policy,Attendance,Fictional internal policy required,,Create a demo attendance policy; validate against applicable law.
+DOC008,Employee Handbook,General HR,Fictional internal policy required,,"Create a demo handbook with conduct, onboarding and benefits."

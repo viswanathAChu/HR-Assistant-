@@ -1,0 +1,48 @@
+file_name,column_name,data_type,key_or_constraint,description
+departments.csv,department_id,INTEGER,PK,Unique department identifier
+departments.csv,department_name,VARCHAR,NOT NULL,Department display name
+departments.csv,department_code,VARCHAR,UNIQUE,Short department code
+departments.csv,manager_employee_id,VARCHAR,FK -> employees.employee_id,Department manager; initial sample maps to one employee per department
+employees.csv,employee_id,VARCHAR,PK,"Synthetic employee key, e.g. EMP0001"
+employees.csv,first_name / last_name,VARCHAR,NOT NULL,Fictional employee name
+employees.csv,work_email,VARCHAR,UNIQUE,Reserved example.com address; not a real mailbox
+employees.csv,department_id,INTEGER,FK -> departments.department_id,Employee department
+employees.csv,manager_employee_id,VARCHAR,"FK -> employees.employee_id, nullable",Reporting manager
+employees.csv,location_city / location_state,VARCHAR,NOT NULL,Synthetic work location in India
+employees.csv,employment_type / employment_status,VARCHAR,NOT NULL,Employment classification and current demo status
+employees.csv,joining_date,DATE,NOT NULL,Synthetic joining date
+salary_components.csv,component_code,VARCHAR,PK,Salary component identifier
+salary_components.csv,component_name,VARCHAR,NOT NULL,Component label
+salary_components.csv,component_type,VARCHAR,CHECK: Earning or Deduction,Whether component adds to or subtracts from gross pay
+payroll.csv,payroll_id,VARCHAR,PK,Unique employee-month payroll record
+payroll.csv,employee_id,VARCHAR,FK -> employees.employee_id,Employee paid
+payroll.csv,pay_period_start / pay_period_end,DATE,NOT NULL,Monthly payroll period
+payroll.csv,currency,CHAR(3),NOT NULL,INR
+payroll.csv,basic_salary / hra / special_allowance / bonus,"DECIMAL(12,2)",NOT NULL,Synthetic salary components
+payroll.csv,gross_pay,"DECIMAL(12,2)",NOT NULL,Sum of demo earnings
+payroll.csv,employee_pf_demo / professional_tax_demo / tds_demo,"DECIMAL(12,2)",NOT NULL,Illustrative synthetic deductions; not statutory calculations
+payroll.csv,total_deductions / net_pay,"DECIMAL(12,2)",NOT NULL,Total deductions and net pay
+payroll.csv,payment_status,VARCHAR,NOT NULL,Paid or Pending
+attendance.csv,attendance_id,VARCHAR,PK,Unique attendance event
+attendance.csv,employee_id,VARCHAR,FK -> employees.employee_id,Employee attendance record
+attendance.csv,attendance_date,DATE,NOT NULL,Date of attendance
+attendance.csv,status,VARCHAR,NOT NULL,"Present, Absent, Work From Home, Half Day or On Leave"
+attendance.csv,check_in_time / check_out_time,TIME,NULLABLE,Blank for non-working attendance statuses
+leave.csv,leave_id,VARCHAR,PK,Unique leave request
+leave.csv,employee_id,VARCHAR,FK -> employees.employee_id,Employee requesting leave
+leave.csv,leave_type,VARCHAR,NOT NULL,"Casual, sick, earned or unpaid leave"
+leave.csv,start_date / end_date,DATE,NOT NULL,Requested leave interval
+leave.csv,days_requested,INTEGER,NOT NULL,Requested calendar days in this demo
+leave.csv,approval_status,VARCHAR,NOT NULL,"Approved, Pending or Rejected"
+leave.csv,approver_employee_id,VARCHAR,"FK -> employees.employee_id, nullable",Approver / manager
+reimbursements.csv,claim_id,VARCHAR,PK,Unique expense claim
+reimbursements.csv,employee_id,VARCHAR,FK -> employees.employee_id,Employee submitting claim
+reimbursements.csv,claim_date,DATE,NOT NULL,Claim submission date
+reimbursements.csv,expense_category,VARCHAR,NOT NULL,"Travel, Meals, Internet, etc."
+reimbursements.csv,amount_inr,"DECIMAL(12,2)",NOT NULL,Synthetic claim amount in INR
+reimbursements.csv,approval_status,VARCHAR,NOT NULL,"Approved, Pending, Rejected or Paid"
+reimbursements.csv,approver_employee_id,VARCHAR,"FK -> employees.employee_id, nullable",Approver / manager
+documents.csv,document_id,VARCHAR,PK,Unique knowledge document identifier
+documents.csv,document_title / category,VARCHAR,NOT NULL,Document title and topic
+documents.csv,source_type,VARCHAR,NOT NULL,External official reference or fictional internal policy
+documents.csv,source_url,VARCHAR,NULLABLE,Official source URL; blank for internal demo documents not yet created
