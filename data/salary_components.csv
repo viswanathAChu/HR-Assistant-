@@ -1,8 +1,0 @@
-component_code,component_name,component_type,description
-BASIC,Basic salary,Earning,Fixed component; demo calculation only
-HRA,House rent allowance,Earning,Illustrative allowance; not a tax exemption calculation
-SPECIAL,Special allowance,Earning,Illustrative balancing allowance
-BONUS,Monthly incentive,Earning,Variable demo amount
-PF_EMP,Employee provident fund deduction,Deduction,Synthetic demo amount; not statutory advice
-PT,Professional tax deduction,Deduction,Synthetic demo amount; state rules not modelled
-TDS,Income tax withholding,Deduction,Synthetic placeholder; not a tax computation
