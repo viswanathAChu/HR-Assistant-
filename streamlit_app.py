@@ -1,4 +1,5 @@
 import base64
+import re
 from html import escape as html_escape
 from pathlib import Path
 
@@ -627,130 +628,155 @@ if "hr_verified" not in st.session_state:
 if "refresh_hr_requests" not in st.session_state:
     st.session_state.refresh_hr_requests = True
 
+
 # ----------------------------------
-# 7. Sidebar
+# 7. Employee and HR portal
 # ----------------------------------
+
+def submit_leave_application(employee_id, leave_type, start_date, end_date):
+    """Submit a leave request through the existing FastAPI endpoint."""
+    try:
+        response = requests.post(
+            f"{BASE_URL}/leave/apply",
+            json={
+                "employee_id": employee_id,
+                "leave_type": leave_type,
+                "start_date": start_date.isoformat(),
+                "end_date": end_date.isoformat(),
+            },
+            timeout=30,
+        )
+        response.raise_for_status()
+        return response.json(), None
+    except requests.exceptions.HTTPError:
+        try:
+            detail = response.json().get("detail", response.text)
+        except ValueError:
+            detail = response.text
+        return None, f"Leave request failed: {detail}"
+    except requests.exceptions.RequestException as error:
+        return None, f"Unable to submit leave request: {error}"
+
+
+def employee_display_name(employee):
+    """Build a display name from common employee-table column names."""
+    if not isinstance(employee, dict):
+        return "Employee"
+
+    for key in ("employee_name", "full_name", "name"):
+        value = employee.get(key)
+        if value and str(value).strip():
+            return str(value).strip()
+
+    first_name = employee.get("first_name") or employee.get("firstname") or ""
+    last_name = employee.get("last_name") or employee.get("lastname") or ""
+    combined = f"{first_name} {last_name}".strip()
+    return combined or "Employee"
+
+
+def show_employee_records(employee_id, service, heading):
+    """Display the signed-in employee's records returned by FastAPI."""
+    result, error = fetch_employee_data(employee_id, service)
+    st.subheader(heading)
+
+    if error:
+        st.error(error)
+        return
+
+    data = result.get("data", result)
+    if isinstance(data, list):
+        if data:
+            st.dataframe(data, use_container_width=True, hide_index=True)
+        else:
+            st.info("No records were found.")
+    elif isinstance(data, dict):
+        st.json(data)
+    else:
+        st.write(data)
+
+
+# Initialise session state.
+state_defaults = {
+    "messages": [],
+    "pending_prompt": None,
+    "foundry_conversation_id": None,
+    "hr_verified": None,
+    "refresh_hr_requests": True,
+    "employee_id": "",
+    "employee_record": None,
+    "employee_loaded": False,
+}
+for key, default_value in state_defaults.items():
+    if key not in st.session_state:
+        st.session_state[key] = default_value
+
+backend_online = check_backend()
+documents, documents_error = fetch_documents()
 
 with st.sidebar:
     st.markdown("## 🏛️ HR Assistant")
-    st.caption("Counsel for the employees of the bank")
+    st.caption("Employee self-service and HR administration")
     st.divider()
 
-    # Backend status
     if backend_online:
         st.markdown(
-            '<div class="side-item">Backend &nbsp;'
-            '<span class="status-ok">● Online</span></div>',
-            unsafe_allow_html=True
+            '<div class="side-item">Backend &nbsp;<span class="status-ok">● Online</span></div>',
+            unsafe_allow_html=True,
         )
     else:
         st.markdown(
-            '<div class="side-item">Backend &nbsp;'
-            '<span class="status-bad">● Offline</span></div>',
-            unsafe_allow_html=True
+            '<div class="side-item">Backend &nbsp;<span class="status-bad">● Offline</span></div>',
+            unsafe_allow_html=True,
         )
 
-    # Document count
-    document_count = (
-        len(documents) if not documents_error else "Unavailable"
-    )
-
+    document_count = len(documents) if not documents_error else "Unavailable"
     st.markdown(
-        f'<div class="side-item">Documents in agent &nbsp;'
-        f'<b>{document_count}</b></div>',
-        unsafe_allow_html=True
+        f'<div class="side-item">Documents in agent &nbsp;<b>{document_count}</b></div>',
+        unsafe_allow_html=True,
     )
-
     st.divider()
-
-    # HR Dashboard Navigation
-    st.subheader("HR Administration")
 
     selected_page = st.radio(
         "Choose a section",
-        [
-            "AI Assistant",
-            "HR Dashboard"
-        ],
-        key="selected_page"
+        ["AI Assistant", "HR Dashboard"],
+        key="selected_page",
     )
-
     st.divider()
-
-
-
-    # Employee Services
-    st.subheader("Employee Services")
-
-    selected_service = st.selectbox(
-        "Choose a service",
-        [
-            "Employee Details",
-            "Leave Management",
-            "Attendance",
-            "Payroll"
-        ],
-        key="selected_employee_service"
-    )
-
-    employee_id = st.text_input(
-        "Employee ID",
-        placeholder="Example: EMP0001",
-        key="employee_id_input"
-    )
-
-    if st.button(
-        "Fetch Employee Data",
-        use_container_width=True
-    ):
-        if employee_id.strip():
-            st.session_state.employee_service = selected_service
-            st.session_state.employee_id = employee_id.strip()
-            st.session_state.fetch_employee_data = True
-        else:
-            st.warning("Please enter an Employee ID.")
-
-    st.divider()
-
-    # Clear conversation
     if st.button("Clear conversation", use_container_width=True):
         st.session_state.messages = []
         st.session_state.foundry_conversation_id = None
         st.rerun()
+    st.caption("AI HR Assistant · Version 4.1")
 
-    st.caption("AI HR Assistant · Version 3.0")
+
+# ----------------------------------
+# 8. Employee main interface
+# ----------------------------------
 
 if selected_page == "AI Assistant":
-
-    # ----------------------------------
-    # 8. Header
-    # ----------------------------------
-
     st.markdown(
         """
         <div class="hero">
             <div class="hero-title">AI HR Assistant</div>
-            <div class="hero-sub">A refined companion for every human-resources question in the bank</div>
+            <div class="hero-sub">Your confidential employee self-service portal</div>
             <div class="ornament"><span class="line"></span>◆<span class="line"></span></div>
-            <div class="hero-tags">Secure &nbsp;·&nbsp; Document-grounded &nbsp;·&nbsp; Confidential</div>
+            <div class="hero-tags">Secure · Document-grounded · Employee self-service</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # ----------------------------------
-    # 9. Chat (Knowledge Base tab removed)
-    # ----------------------------------
+    st.divider()
+    st.subheader("💬 Ask Anything to HR")
+    st.caption(
+        "Enter your Employee ID to load your employee services, or ask a question "
+        "about HR policies, leave, attendance or payroll."
+    )
 
     if not st.session_state.messages:
-        st.info(
-            "Welcome. Ask about HR policies, leave, attendance, payroll, "
-            "or any document you have added to the knowledge base."
-        )
-        st.markdown('<div class="on-blue">Suggested questions</div>', unsafe_allow_html=True)
         cols = st.columns(len(QUICK_PROMPTS))
         for col, (label, prompt_text) in zip(cols, QUICK_PROMPTS.items()):
-            if col.button(label, use_container_width=True, key=f"qp_{label}"):
+            if col.button(label, use_container_width=True, key=f"employee_qp_{label}"):
                 st.session_state.pending_prompt = prompt_text
                 st.rerun()
 
@@ -759,216 +785,307 @@ if selected_page == "AI Assistant":
         with st.chat_message(message["role"], avatar=avatar):
             st.markdown(message["content"])
 
-    # ----------------------------------
-    # 8. Employee Services Display
-    # ----------------------------------
-
-    if st.session_state.get("fetch_employee_data", False):
-
-        service_mapping = {
-            "Employee Details": "employee",
-            "Leave Management": "leave",
-            "Attendance": "attendance",
-            "Payroll": "payroll"
-        }
-
-        selected_service = st.session_state.employee_service
-        employee_id = st.session_state.employee_id
-
-        st.session_state.fetch_employee_data = False
-
-        st.divider()
-        st.subheader(f"{selected_service} — {employee_id}")
-
-        with st.spinner("Fetching employee records from Azure SQL..."):
-
-            service = service_mapping[selected_service]
-
-            result, error = fetch_employee_data(
-                employee_id,
-                service
-            )
-
-        if error:
-            st.error(error)
-
-        elif result:
-
-            data = result.get("data", result)
-
-            if isinstance(data, list):
-
-                if data:
-                    st.success(f"Found {len(data)} record(s).")
-                    st.dataframe(
-                        data,
-                        use_container_width=True,
-                        hide_index=True
-                    )
-                else:
-                    st.info("No records found for this employee.")
-
-            elif isinstance(data, dict):
-                st.success("Employee data retrieved successfully.")
-                st.json(data)
-
-            else:
-                st.write(data)
-
-        else:
-            st.info("No data returned from the server.")
-
-    user_input = st.chat_input("Ask your HR-related question...")
+    user_input = st.chat_input(
+        "Enter Employee ID (e.g. EMP0002) or ask anything to HR..."
+    )
     prompt = user_input or st.session_state.pending_prompt
     st.session_state.pending_prompt = None
 
     if prompt:
         st.session_state.messages.append({"role": "user", "content": prompt})
 
-        with st.spinner("Consulting the Foundry agent..."):
-            answer, st.session_state.foundry_conversation_id = ask_backend(
-                prompt, st.session_state.foundry_conversation_id
+        # Recognise an employee ID in the same chat input bar.
+        employee_id_match = re.fullmatch(
+            r"(?i)\s*(EMP\d+)\s*", prompt
+        )
+
+        if employee_id_match:
+            requested_id = employee_id_match.group(1).upper()
+            with st.spinner("Finding your employee record..."):
+                profile_result, profile_error = fetch_employee_data(
+                    requested_id, "employee"
+                )
+
+            if profile_error:
+                answer = (
+                    f"I couldn't find an employee record for {requested_id}. "
+                    "Please check the ID and try again."
+                )
+            else:
+                profile = profile_result.get("data", profile_result)
+                if not isinstance(profile, dict):
+                    answer = (
+                        "I received an unexpected employee record. "
+                        "Please contact the HR team."
+                    )
+                else:
+                    st.session_state.employee_id = requested_id
+                    st.session_state.employee_record = profile
+                    st.session_state.employee_loaded = True
+                    employee_name = employee_display_name(profile)
+                    answer = (
+                        f"Hi {employee_name}! What can I do for you today? "
+                        "Your employee services are available below: leave "
+                        "management, attendance, payroll, salary hike requests "
+                        "and your HR request history."
+                    )
+
+            st.session_state.messages.append(
+                {"role": "assistant", "content": answer}
             )
+            st.rerun()
 
-        st.session_state.messages.append({"role": "assistant", "content": answer})
-        st.rerun()
+        else:
+            if not st.session_state.employee_loaded:
+                answer = (
+                    "Welcome to the AI HR Assistant. Please enter your Employee ID "
+                    "in this chat first so I can load your employee services."
+                )
+            else:
+                with st.spinner("Consulting the Foundry agent..."):
+                    answer, conversation_id = ask_backend(
+                        prompt, st.session_state.foundry_conversation_id
+                    )
+                    st.session_state.foundry_conversation_id = conversation_id
 
+            st.session_state.messages.append(
+                {"role": "assistant", "content": answer}
+            )
+            st.rerun()
+
+
+    # Employee ID is entered in the same Ask Anything chat bar.
+    # When an ID is submitted, fetch the employee record and answer in a sentence.
+    employee_id = st.session_state.employee_id.strip()
+    employee_record = st.session_state.employee_record
+
+    if st.session_state.employee_loaded and employee_record:
+        # Main-interface employee service menu appears after the employee ID
+        # is recognised through the chat input.
+        employee_name = employee_display_name(employee_record)
+        st.markdown(
+            f"### Employee Services for {html_escape(employee_name)}"
+        )
+
+        # Main-interface employee service menu: all services are visible here,
+        # rather than hidden in the sidebar.
+        st.markdown("## Employee Services")
+        service_tabs = st.tabs([
+            "📅 Leave Management",
+            "🕒 Attendance",
+            "💰 Payroll",
+            "📈 Salary Hike Request",
+            "📋 My HR Requests",
+        ])
+
+        with service_tabs[0]:
+            st.subheader("Request Leave")
+            st.caption("Submit a leave application and check your leave history.")
+            with st.form("employee_leave_request_form"):
+                st.text_input("Employee ID", value=employee_id, disabled=True)
+                leave_type = st.selectbox(
+                    "Leave Type",
+                    ["Casual Leave", "Earned Leave", "Sick Leave", "Unpaid Leave"],
+                )
+                start_date = st.date_input("Start Date")
+                end_date = st.date_input("End Date")
+                leave_submitted = st.form_submit_button("Submit Leave Request", type="primary")
+
+            if leave_submitted:
+                if end_date < start_date:
+                    st.error("End date cannot be earlier than start date.")
+                else:
+                    with st.spinner("Submitting your leave request..."):
+                        leave_result, leave_error = submit_leave_application(
+                            employee_id, leave_type, start_date, end_date
+                        )
+                    if leave_error:
+                        st.error(leave_error)
+                    else:
+                        st.success("Your leave request was submitted successfully.")
+                        st.json(leave_result.get("data", leave_result))
+
+            st.divider()
+            st.subheader("My Leave History")
+            show_employee_records(employee_id, "leave", "Leave Records")
+
+        with service_tabs[1]:
+            show_employee_records(employee_id, "attendance", "My Attendance")
+
+        with service_tabs[2]:
+            st.warning(
+                "Payroll information is sensitive. Production access must be protected "
+                "by authenticated login and backend employee-ownership checks."
+            )
+            show_employee_records(employee_id, "payroll", "My Payroll Records")
+
+        with service_tabs[3]:
+            st.subheader("Request a Salary Review")
+            st.info(
+                "The request form is displayed, but submission is not active yet. "
+                "The current FastAPI backend does not have a salary-hike request endpoint "
+                "or a salary-hike database table."
+            )
+            with st.form("salary_hike_request_form"):
+                st.text_input("Employee ID", value=employee_id, disabled=True)
+                requested_salary = st.number_input(
+                    "Requested Salary (₹)", min_value=0, step=1000
+                )
+                reason = st.text_area("Reason for Salary Review")
+                comments = st.text_area("Additional Comments (optional)")
+                st.form_submit_button("Submit Salary Hike Request", disabled=True)
+
+        with service_tabs[4]:
+            st.subheader("My HR Requests")
+            st.info(
+                "Your leave requests are shown in Leave Management. Salary-hike request "
+                "tracking will be available after its backend API and database table are added."
+            )
+    else:
+        st.info(
+            "Enter your Employee ID in the Ask Anything bar below to open your "
+            "employee services, or type an HR question."
+        )
+
+
+
+# ----------------------------------
+# 9. HR-only dashboard area
+# ----------------------------------
 
 elif selected_page == "HR Dashboard":
-
     st.markdown(
         """
         <div class="hero">
             <div class="hero-title">HR Dashboard</div>
-            <div class="hero-sub">
-                Employee leave monitoring and administration
-            </div>
-            <div class="hero-tags">
-                HR MANAGEMENT · LEAVE APPROVALS · MONITORING
-            </div>
+            <div class="hero-sub">Employee administration and leave monitoring</div>
+            <div class="hero-tags">HR management · Leave approvals · Monitoring</div>
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
     st.subheader("HR Employee Verification")
-
     hr_employee_id = st.text_input(
         "Enter HR Employee ID",
         placeholder="Example: EMP0009",
-        key="hr_employee_id_input"
+        key="hr_employee_id_input",
     )
 
     if st.button("Verify HR Access", use_container_width=True):
-
         if hr_employee_id.strip():
             with st.spinner("Verifying HR employee..."):
-                hr_result, hr_error = verify_hr_employee(
-                    hr_employee_id.strip()
-                )
-
+                hr_result, hr_error = verify_hr_employee(hr_employee_id.strip())
             if hr_error:
                 st.error(hr_error)
                 st.session_state.hr_verified = None
             else:
                 st.session_state.hr_verified = hr_result
+                st.session_state.hr_verified_id = hr_employee_id.strip()
         else:
             st.warning("Please enter an HR Employee ID.")
 
     if st.session_state.get("hr_verified"):
-
         hr_data = st.session_state.hr_verified
-
-        st.success("HR employee verified successfully.")
-
+        verified_hr_id = st.session_state.get("hr_verified_id", "")
+        st.success("HR employee record verified.")
         st.json(hr_data)
+        hr_role = str(hr_data.get("designation", ""))
 
-        hr_role = hr_data.get("designation", "")
+        # Employee records are shown only inside the HR Dashboard.
+        st.divider()
+        st.subheader("Employee Information (HR Only)")
+        st.caption("Search for an employee by ID to view their database record.")
+        employee_lookup_col, employee_lookup_button_col = st.columns([3, 1])
+        with employee_lookup_col:
+            hr_lookup_employee_id = st.text_input(
+                "Employee ID to search",
+                placeholder="Example: EMP0001",
+                key="hr_employee_lookup_id",
+            )
+        with employee_lookup_button_col:
+            st.write("")
+            st.write("")
+            lookup_employee = st.button(
+                "Fetch Employee",
+                type="primary",
+                use_container_width=True,
+                key="hr_fetch_employee",
+            )
+
+        if lookup_employee:
+            if not hr_lookup_employee_id.strip():
+                st.warning("Enter an employee ID to search.")
+            else:
+                with st.spinner("Retrieving employee record from Azure SQL..."):
+                    hr_employee_result, hr_employee_error = fetch_employee_data(
+                        hr_lookup_employee_id.strip(), "employee"
+                    )
+                if hr_employee_error:
+                    st.error(hr_employee_error)
+                else:
+                    hr_employee_data = hr_employee_result.get(
+                        "data", hr_employee_result
+                    )
+                    if isinstance(hr_employee_data, dict):
+                        st.success("Employee record retrieved.")
+                        st.dataframe(
+                            [
+                                {"Field": key.replace("_", " ").title(), "Value": value}
+                                for key, value in hr_employee_data.items()
+                            ],
+                            use_container_width=True,
+                            hide_index=True,
+                        )
+                    else:
+                        st.error("Unexpected employee record format returned by the API.")
 
         st.divider()
         st.subheader("Pending Leave Requests")
-
         if st.button("Refresh Pending Requests"):
             st.session_state.refresh_hr_requests = True
 
         if st.session_state.get("refresh_hr_requests", True):
-
             with st.spinner("Loading pending leave requests..."):
-                pending_result, pending_error = (
-                    fetch_pending_leave_requests()
-                )
+                pending_data, pending_error = fetch_pending_leave_requests()
 
             if pending_error:
                 st.error(pending_error)
-
-            else:
-                pending_data = pending_result
-
-                if isinstance(pending_data, dict):
-                    pending_data = pending_data.get(
-                        "data",
-                        pending_data.get("requests", [])
+            elif pending_data:
+                st.dataframe(pending_data, use_container_width=True, hide_index=True)
+                if "HR Manager" in hr_role:
+                    st.subheader("Leave Decision")
+                    leave_id = st.text_input(
+                        "Leave ID", placeholder="Example: LEV00800", key="hr_decision_leave_id"
                     )
-
-                if pending_data:
-
-                    st.dataframe(
-                        pending_data,
-                        use_container_width=True,
-                        hide_index=True
+                    decision = st.selectbox(
+                        "Decision", ["Approved", "Rejected"], key="hr_leave_decision"
                     )
-
-                    if hr_role == "HR Manager":
-
-                        st.subheader("Leave Decision")
-
-                        leave_id = st.text_input(
-                            "Leave ID",
-                            placeholder="Example: LEV00800",
-                            key="hr_decision_leave_id"
-                        )
-
-                        decision = st.selectbox(
-                            "Decision",
-                            ["Approved", "Rejected"],
-                            key="hr_leave_decision"
-                        )
-
-                        if st.button(
-                            "Submit Decision",
-                            use_container_width=True
-                        ):
-
-                            if leave_id.strip():
-
-                                with st.spinner("Updating leave request..."):
-
-                                    decision_result, decision_error = (
-                                        submit_leave_decision(
-                                            leave_id.strip(),
-                                            hr_employee_id.strip(),
-                                            decision
-                                        )
-                                    )
-
-                                if decision_error:
-                                    st.error(decision_error)
-                                else:
-                                    st.success(
-                                        "Leave decision submitted successfully."
-                                    )
-                                    st.json(decision_result)
-                                    st.session_state.refresh_hr_requests = True
-                                    st.rerun()
-
+                    if st.button("Submit Decision", use_container_width=True):
+                        if leave_id.strip():
+                            with st.spinner("Updating leave request..."):
+                                decision_result, decision_error = submit_leave_decision(
+                                    leave_id.strip(), verified_hr_id, decision
+                                )
+                            if decision_error:
+                                st.error(decision_error)
                             else:
-                                st.warning("Please enter a Leave ID.")
-
-                    else:
-                        st.info(
-                            "HR Executives can view pending requests. "
-                            "Only HR Managers can approve or reject."
-                        )
-
+                                st.success("Leave decision submitted successfully.")
+                                st.json(decision_result)
+                                st.session_state.refresh_hr_requests = True
+                                st.rerun()
+                        else:
+                            st.warning("Please enter a Leave ID.")
                 else:
-                    st.info("There are no pending leave requests.")
+                    st.info(
+                        "HR Executives can view pending requests. "
+                        "Only HR Managers can approve or reject."
+                    )
+            else:
+                st.info("There are no pending leave requests.")
+
+    st.warning(
+        "Security note: current employee and HR screens use manually entered IDs. "
+        "Before production, add authenticated login and enforce employee ownership and "
+        "HR role permissions in the FastAPI backend."
+    )
