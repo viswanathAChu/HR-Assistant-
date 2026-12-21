@@ -24,3 +24,23 @@ __pycache__/
 uploads/
 vectorstore/
 logs/
+
+# Python cache and compiled files
+*.pyo
+*.pyd
+
+# Additional virtual environments
+env/
+
+# Testing and temporary files
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.log
+
+# Local IDE settings
+.idea/
+
+# OS-generated files
+.DS_Store
+Thumbs.db
