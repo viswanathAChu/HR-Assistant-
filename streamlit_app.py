@@ -23,7 +23,6 @@ st.set_page_config(
 BASE_URL = "http://127.0.0.1:8000"
 HEALTH_URL = f"{BASE_URL}/health"
 API_URL = f"{BASE_URL}/chat"
-DOCUMENTS_URL = f"{BASE_URL}/documents"
 
 # Optional: save your own banking photo here to replace the classical-bank
 # illustration. A soft HDFC-blue veil is applied so text stays readable.
@@ -193,23 +192,6 @@ def check_backend():
     except (requests.exceptions.RequestException, ValueError):
         return False
 
-
-def fetch_documents():
-    """Return (documents, error); document listing is separate from API health."""
-    try:
-        response = requests.get(DOCUMENTS_URL, timeout=10)
-        response.raise_for_status()
-        return response.json(), None
-    except requests.exceptions.RequestException as error:
-        detail = ""
-        if error.response is not None:
-            try:
-                detail = error.response.json().get("detail", "")
-            except ValueError:
-                detail = error.response.text
-        return [], detail or str(error)
-    except ValueError:
-        return [], "The backend returned an invalid document list."
 
 
 def ask_backend(prompt: str, conversation_id: str | None):
@@ -509,8 +491,6 @@ if "pending_prompt" not in st.session_state:
 if "foundry_conversation_id" not in st.session_state:
     st.session_state.foundry_conversation_id = None
 
-backend_online = check_backend()
-documents, documents_error = fetch_documents()
 if "hr_verified" not in st.session_state:
     st.session_state.hr_verified = None
 
@@ -599,8 +579,8 @@ for key, default_value in state_defaults.items():
     if key not in st.session_state:
         st.session_state[key] = default_value
 
+
 backend_online = check_backend()
-documents, documents_error = fetch_documents()
 
 with st.sidebar:
     st.markdown("## 🏛️ HR Assistant")
@@ -618,9 +598,8 @@ with st.sidebar:
             unsafe_allow_html=True,
         )
 
-    document_count = len(documents) if not documents_error else "Unavailable"
     st.markdown(
-        f'<div class="side-item">Documents in agent &nbsp;<b>{document_count}</b></div>',
+        '<div class="side-item">Knowledge base &nbsp;<b>Azure AI Search · via Foundry</b></div>',
         unsafe_allow_html=True,
     )
     st.divider()
