@@ -1,10 +1,12 @@
-
 import os
+import struct
 from functools import lru_cache
 from datetime import date
-from sqlalchemy import create_engine, inspect, text
+
+from sqlalchemy import create_engine, inspect, text, event
 from sqlalchemy.engine import URL
 from dotenv import load_dotenv
+from azure.identity import AzureCliCredential
 
 load_dotenv()
 
@@ -17,14 +19,16 @@ def required_env(name: str) -> str:
 
 
 @lru_cache(maxsize=1)
+@lru_cache(maxsize=1)
 def get_engine():
+
+    credential = AzureCliCredential()
+
     connection_url = URL.create(
         "mssql+pyodbc",
-        username=required_env("AZURE_SQL_USERNAME"),
-        password=required_env("AZURE_SQL_PASSWORD"),
-        host=required_env("AZURE_SQL_SERVER"),
+        host=os.getenv("AZURE_SQL_SERVER"),
         port=1433,
-        database=required_env("AZURE_SQL_DATABASE"),
+        database=os.getenv("AZURE_SQL_DATABASE"),
         query={
             "driver": "ODBC Driver 18 for SQL Server",
             "Encrypt": "yes",
@@ -32,11 +36,47 @@ def get_engine():
         },
     )
 
-    return create_engine(
+    engine = create_engine(
         connection_url,
         pool_pre_ping=True,
         pool_recycle=1800,
     )
+
+    @event.listens_for(engine, "do_connect")
+    def provide_token(dialect, conn_rec, cargs, cparams):
+
+        access_token = credential.get_token(
+            "https://database.windows.net/.default"
+        ).token
+
+        token_bytes = access_token.encode("utf-16-le")
+        token_struct = struct.pack("=i", len(token_bytes)) + token_bytes
+
+        cparams["attrs_before"] = {
+            1256: token_struct
+        }
+
+    return engine
+
+    engine = create_engine(
+        connection_url,
+        pool_pre_ping=True,
+        pool_recycle=1800,
+    )
+
+    @event.listens_for(engine, "do_connect")
+    def provide_token(dialect, conn_rec, cargs, cparams):
+        access_token = credential.get_token(
+            "https://database.windows.net/.default"
+        ).token
+
+        token_bytes = access_token.encode("utf-16-le")
+        token_struct = struct.pack("=i", len(token_bytes)) + token_bytes
+
+        # SQL_COPT_SS_ACCESS_TOKEN for Microsoft ODBC Driver for SQL Server
+        cparams["attrs_before"] = {1256: token_struct}
+
+    return engine
 
 
 def database_health():
