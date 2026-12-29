@@ -89,18 +89,16 @@ def chat(request: ChatRequest):
 # ----------------------------------
 
 @app.get("/database-health")
-def check_database():
+def database_health_check():
     try:
-        result = database_health()
-        return {
-            "status": "connected",
-            "database": result["database_name"],
-        }
-    except Exception:
+        return database_health()
+    except Exception as e:
+        print("DATABASE ERROR:", repr(e))
         raise HTTPException(
             status_code=500,
-            detail="Database connection failed",
+            detail=str(e)
         )
+        
 
 
 @app.get("/employees/{employee_id}")
