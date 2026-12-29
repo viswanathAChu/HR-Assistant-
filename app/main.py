@@ -117,13 +117,15 @@ def employee_details(employee_id: str):
             "data": safe_records([employee])[0],
         }
 
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to retrieve employee details",
-        )
+    except Exception as e:
+        import logging
+
+    logging.exception("Employee retrieval failed")
+
+    raise HTTPException(
+        status_code=500,
+        detail=f"Unable to retrieve employee details: {str(e)}",
+    )
 
 
 @app.get("/employees/{employee_id}/leave")
