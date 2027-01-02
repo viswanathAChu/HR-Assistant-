@@ -6,174 +6,13 @@ import os
 BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
 st.set_page_config(page_title="HR Assistant Portal", page_icon="🏦", layout="wide")
 
-st.markdown("""
-<style>
-/* ---------- Global enterprise theme ---------- */
-:root {
-    --navy: #10243a;
-    --navy-2: #173653;
-    --blue: #1769aa;
-    --blue-hover: #12558b;
-    --ink: #17212b;
-    --muted: #526273;
-    --line: #dce4ec;
-    --surface: #ffffff;
-    --page: #f3f6fa;
-}
-.stApp {
-    background: var(--page);
-    color: var(--ink);
-}
-html, body, [class*="css"] {
-    color: var(--ink);
-}
-[data-testid="stAppViewContainer"] .main .block-container {
-    max-width: 1440px;
-    padding-top: 2rem;
-    padding-bottom: 3rem;
-}
-h1, h2, h3, h4, p, label, .stMarkdown, [data-testid="stCaptionContainer"] {
-    color: var(--ink);
-}
-[data-testid="stCaptionContainer"] p {
-    color: var(--muted) !important;
-}
+from app.frontend_theme import (
+    apply_theme, banner, page_label, sidebar_brand, top_bar, tool_shortcuts, tr,
+    workspace_summary,
+)
 
-/* ---------- Sidebar ---------- */
-section[data-testid="stSidebar"] {
-    background: var(--navy) !important;
-    border-right: 1px solid #203b56;
-}
-section[data-testid="stSidebar"] > div {
-    background: var(--navy) !important;
-}
-section[data-testid="stSidebar"] * {
-    color: #f4f7fb !important;
-}
-section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
-    color: #d7e2ee !important;
-}
-section[data-testid="stSidebar"] [data-testid="stRadio"] label {
-    background: transparent;
-    border-radius: 9px;
-    padding: 7px 10px;
-    margin: 2px 0;
-}
-section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
-    background: #203d59;
-}
-section[data-testid="stSidebar"] [data-testid="stRadio"] label p {
-    color: #f4f7fb !important;
-    font-weight: 500;
-}
-section[data-testid="stSidebar"] hr {
-    border-color: #36506a;
-}
+apply_theme()
 
-/* ---------- Hero and cards ---------- */
-.hero {
-    padding: 30px 34px;
-    border-radius: 18px;
-    background: linear-gradient(120deg, #ffffff 0%, #eaf2f9 100%);
-    border: 1px solid var(--line);
-    box-shadow: 0 5px 18px rgba(16, 36, 58, .05);
-    margin-bottom: 25px;
-}
-.hero h1 {
-    color: var(--navy) !important;
-    margin: 0 0 8px 0;
-    font-size: 2.25rem;
-    font-weight: 750;
-    letter-spacing: -.5px;
-}
-.hero p {
-    color: #435568 !important;
-    margin-bottom: 0;
-    font-size: 1.05rem;
-}
-.muted { color: var(--muted) !important; }
-
-/* ---------- Inputs ---------- */
-.stTextInput label, .stTextArea label, .stSelectbox label,
-.stNumberInput label, .stDateInput label {
-    color: var(--ink) !important;
-    font-weight: 600;
-}
-.stTextInput input, .stTextArea textarea, .stNumberInput input,
-.stSelectbox [data-baseweb="select"] > div,
-.stDateInput input {
-    color: #111827 !important;
-    background: #ffffff !important;
-    border: 1px solid #cbd5df !important;
-    border-radius: 9px !important;
-}
-.stTextInput input::placeholder, .stTextArea textarea::placeholder {
-    color: #687789 !important;
-}
-
-/* ---------- Buttons ---------- */
-.stButton > button, .stFormSubmitButton > button {
-    background: var(--blue);
-    color: #ffffff !important;
-    border: 1px solid var(--blue);
-    border-radius: 9px;
-    min-height: 42px;
-    font-weight: 650;
-    transition: background .15s ease, transform .15s ease;
-}
-.stButton > button:hover, .stFormSubmitButton > button:hover {
-    background: var(--blue-hover);
-    border-color: var(--blue-hover);
-    color: #ffffff !important;
-}
-section[data-testid="stSidebar"] .stButton > button {
-    background: #ffffff;
-    color: var(--navy) !important;
-    border-color: #ffffff;
-}
-section[data-testid="stSidebar"] .stButton > button:hover {
-    background: #e8eef5;
-    color: var(--navy) !important;
-}
-
-/* ---------- Chat ---------- */
-[data-testid="stChatMessage"] {
-    background: #ffffff;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 14px 16px;
-    box-shadow: 0 2px 8px rgba(16, 36, 58, .035);
-}
-[data-testid="stChatMessage"] p,
-[data-testid="stChatMessage"] li {
-    color: #17212b !important;
-}
-[data-testid="stChatInput"] {
-    border: 1px solid #cbd5df;
-    border-radius: 12px;
-    background: #ffffff;
-}
-[data-testid="stChatInput"] textarea {
-    color: #111827 !important;
-}
-
-/* ---------- Data and forms ---------- */
-[data-testid="stDataFrame"], [data-testid="stTable"] {
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    overflow: hidden;
-}
-[data-testid="stForm"] {
-    background: #ffffff;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 18px;
-}
-div[data-testid="stAlert"] {
-    border-radius: 10px;
-}
-</style>
-""", unsafe_allow_html=True)
 
 def api(method, path, token=None, **kwargs):
     headers = kwargs.pop("headers", {})
@@ -275,23 +114,34 @@ if agreement_state.get("required") and not agreement_state.get("accepted"):
             except Exception as e: st.error(str(e))
     st.stop()
 
+items = ["New Chat", "My Profile", "Account Security", "Leave Applications", "Attendance Records", "Payroll & Salary", "Salary Hike Requests", "HR Policies & Guidelines"]
+if is_hr:
+    items = ["New Chat", "Employee Management", "Employee Information", "Pending Leave Applications", "Leave Approvals", "Attendance Management", "Payroll Management", "Account Security", "Salary Hike Requests", "HR Policies & Guidelines"]
+    if role == "HR_ADMIN":
+        items += ["User Agreement Management"]
+
+if st.session_state.get("workspace_page") not in items:
+    st.session_state["workspace_page"] = items[0]
+
+top_bar(items, user, role)
+
 with st.sidebar:
-    st.markdown("## 🏦 HR Assistant")
-    st.write(f"**{user['full_name']}**")
+    sidebar_brand()
     st.caption(f"{user['employee_id']} · {role.replace('_',' ').title()}")
     st.divider()
-    items = ["New Chat", "My Profile", "Account Security", "Leave Applications", "Attendance Records", "Payroll & Salary", "Salary Hike Requests", "HR Policies & Guidelines"]
-    if is_hr:
-        items = ["New Chat", "Employee Management", "Employee Information", "Pending Leave Applications", "Leave Approvals", "Attendance Management", "Payroll Management", "Account Security", "Salary Hike Requests", "HR Policies & Guidelines"]
-        if role == "HR_ADMIN": items += ["User Agreement Management"]
-    page = st.radio("Navigation", items, label_visibility="collapsed")
+    st.caption(tr("Navigation"))
+    page = st.radio("Navigation", items, key="workspace_page", format_func=page_label, label_visibility="collapsed")
     st.divider()
-    if st.button("Log out", use_container_width=True): logout()
+    if st.button(tr("Log out"), use_container_width=True):
+        logout()
 
-st.markdown(f'<div class="hero"><h1>{"HR Management Portal" if is_hr else "Employee Self-Service Portal"}</h1><p class="muted">Welcome, {user["full_name"]}. Your access is restricted to your assigned role.</p></div>', unsafe_allow_html=True)
+banner(is_hr)
+if page == "New Chat":
+    workspace_summary(items, user, is_hr)
+    tool_shortcuts(items)
 
 if page == "Account Security":
-    st.subheader("Change Password")
+    st.subheader(tr("Change Password"))
     st.caption("Use a unique password that is at least 12 characters long.")
     with st.form("change_password_form"):
         current_pw = st.text_input("Current password", type="password")
@@ -312,11 +162,11 @@ if page == "Account Security":
                 st.error(str(e))
 
 elif page == "New Chat":
-    st.subheader("🤖 HR Assistant Chatbot")
-    st.caption("Ask questions about HR policies, leave, attendance, payroll and workplace guidelines.")
+    st.subheader(tr("HR Assistant Chatbot"))
+    st.caption(tr("Ask questions about HR policies, leave, attendance, payroll and workplace guidelines."))
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]): st.markdown(msg["content"])
-    prompt = st.chat_input("Ask your HR Assistant...")
+    prompt = st.chat_input(tr("Ask your HR Assistant..."))
     if prompt:
         st.session_state.messages.append({"role":"user","content":prompt})
         with st.chat_message("user"): st.markdown(prompt)
@@ -330,11 +180,11 @@ elif page == "New Chat":
 
 elif page in ("My Profile",):
     data = api("GET", "/employees/me", token)["data"]
-    st.subheader("My Employee Profile")
+    st.subheader(tr("My Employee Profile"))
     st.json(data)
 
 elif page == "Leave Applications":
-    st.subheader("Apply for Leave")
+    st.subheader(tr("Apply for Leave"))
     st.caption(
         "Submit a leave request. Your HR team will review it and update its status."
     )
@@ -374,7 +224,7 @@ elif page == "Leave Applications":
                 st.error(f"Unable to submit leave request: {e}")
 
     st.divider()
-    st.subheader("My Leave History")
+    st.subheader(tr("My Leave History"))
     try:
         leave_data = api("GET", "/employees/me/leave", token)["data"]
         if leave_data:
@@ -395,7 +245,7 @@ elif page in ("Attendance Records", "Payroll & Salary Details", "Payroll & Salar
     st.dataframe(data, use_container_width=True)
 
 elif page == "Employee Management":
-    st.subheader("Add New Employee")
+    st.subheader(tr("Add New Employee"))
     with st.form("add_employee"):
         c1,c2 = st.columns(2)
         eid = c1.text_input("Employee ID")
@@ -418,7 +268,7 @@ elif page == "Employee Management":
         try: st.success(api("POST","/hr/employees",token,json=payload)["message"])
         except Exception as e: st.error(str(e))
     st.divider()
-    st.subheader("Edit Existing Employee")
+    st.subheader(tr("Edit Existing Employee"))
     with st.form("edit_employee"):
         edit_id = st.text_input("Employee ID to edit")
         edit_designation = st.text_input("New designation (leave blank to keep unchanged)")
