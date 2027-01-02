@@ -9,7 +9,7 @@ python-dotenv
 python-multipart
 requests
 sqlalchemy
-streamlit
+streamlit>=1.48
 uvicorn[standard]
 pyodbc
 PyJWT>=2.8.0
