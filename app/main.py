@@ -9,7 +9,8 @@ from app.config import APP_NAME, APP_VERSION
 from app.agent.service import generate_response
 from app.database import (
     get_employee, get_employee_records, database_health, create_leave_request,
-    get_pending_leave_requests, update_leave_status,
+    get_pending_leave_requests, get_pending_leave_count, get_active_employee_count,
+    update_leave_status,
     create_user_account, create_employee_record, update_employee_record,
     get_current_published_agreement, user_accepted_agreement,
     accept_user_agreement, publish_user_agreement,
@@ -159,8 +160,116 @@ def database_health_check(user=Depends(require_roles("EMPLOYEE", "HR_EXECUTIVE",
         raise HTTPException(status_code=500, detail="Database health check failed.")
 
 
+def answer_dataset_question(message: str, user: dict):
+    """Answer supported live-data questions from Azure SQL; return None for policy/general questions."""
+    question = message.lower().strip()
+    role = user.get("role", "EMPLOYEE").upper()
+    is_hr = role in {"HR_EXECUTIVE", "HR_ADMIN"}
+    employee_id = user["employee_id"]
+
+    # HR-wide pending leave questions must use the live leave table.
+    leave_words = any(word in question for word in ("leave", "leaves", "time off"))
+    pending_words = any(word in question for word in ("pending", "awaiting", "not approved", "approval"))
+    count_words = any(word in question for word in ("how many", "count", "number of", "total"))
+    list_words = any(word in question for word in ("show", "list", "display", "which", "details"))
+
+    if is_hr and leave_words and pending_words:
+        if count_words and not list_words:
+            count = get_pending_leave_count()
+            return f"There are {count} leave application(s) currently pending approval."
+
+        pending_requests = get_pending_leave_requests()
+        if not pending_requests:
+            return "There are currently no pending leave applications."
+
+        lines = [f"There are {len(pending_requests)} leave application(s) pending approval:"]
+        for record in pending_requests:
+            lines.append(
+                "- " + ", ".join(
+                    f"{key}: {make_json_safe(value)}"
+                    for key, value in record.items()
+                    if key in {
+                        "leave_id", "employee_id", "leave_type", "start_date",
+                        "end_date", "days_requested", "request_date", "approval_status"
+                    }
+                )
+            )
+        return "\n".join(lines)
+
+    # HR-only aggregate employee count.
+    if is_hr and any(term in question for term in ("employee count", "number of employees", "how many employees", "total employees", "active employees")):
+        count = get_active_employee_count()
+        return f"There are currently {count} active employee(s) in the database."
+
+    # Personal employee records are always scoped to the authenticated user's ID.
+    if any(term in question for term in ("my leave", "my leaves", "leave history", "leave request", "leave requests", "my attendance", "attendance record", "attendance records", "my payroll", "my salary", "salary details", "payroll details")):
+        if any(term in question for term in ("attendance",)):
+            table_name = "attendance"
+            label = "attendance"
+        elif any(term in question for term in ("payroll", "salary")):
+            table_name = "payroll"
+            label = "payroll"
+        else:
+            table_name = "leave_records"
+            label = "leave"
+
+        records = get_employee_records(table_name, employee_id)
+        if not records:
+            return f"I couldn't find any {label} records for your employee account."
+
+        if table_name == "leave_records" and pending_words:
+            records = [
+                row for row in records
+                if str(row.get("approval_status", "")).lower() == "pending"
+            ]
+            if not records:
+                return "You currently have no pending leave applications."
+            heading = f"You have {len(records)} pending leave application(s):"
+        else:
+            heading = f"Here are your {label} records ({len(records)}):"
+
+        lines = [heading]
+        for record in records[:20]:
+            details = ", ".join(
+                f"{key}: {make_json_safe(value)}" for key, value in record.items()
+            )
+            lines.append(f"- {details}")
+        if len(records) > 20:
+            lines.append(f"Showing the first 20 of {len(records)} records.")
+        return "\n".join(lines)
+
+    # Personal employee profile questions.
+    if any(term in question for term in ("my employee details", "my profile", "my designation", "my department", "my joining date")):
+        employee = get_employee(employee_id)
+        if not employee:
+            return "I couldn't find your employee profile in the database."
+        details = ", ".join(
+            f"{key}: {make_json_safe(value)}" for key, value in employee.items()
+        )
+        return f"Here are your employee details: {details}"
+
+    return None
+
+
 @app.post("/chat")
 def chat(request: ChatRequest, user=Depends(require_roles("EMPLOYEE", "HR_EXECUTIVE", "HR_ADMIN"))):
+    # First check whether the question needs live employee/HR data from Azure SQL.
+    # Policy and general questions continue to use the existing Foundry agent unchanged.
+    try:
+        dataset_response = answer_dataset_question(request.message, user)
+    except Exception as error:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Unable to retrieve the requested information from the HR database: {error}",
+        ) from error
+
+    if dataset_response is not None:
+        return {
+            "user_message": request.message,
+            "response": dataset_response,
+            "conversation_id": request.conversation_id,
+        }
+
     response, conversation_id = generate_response(
         request.message,
         conversation_id=request.conversation_id,
