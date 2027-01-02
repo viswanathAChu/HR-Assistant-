@@ -333,8 +333,63 @@ elif page in ("My Profile",):
     st.subheader("My Employee Profile")
     st.json(data)
 
-elif page in ("Leave Applications", "Attendance Records", "Payroll & Salary Details", "Payroll & Salary"):
-    kind = {"Leave Applications":"leave","Attendance Records":"attendance","Payroll & Salary Details":"payroll","Payroll & Salary":"payroll"}[page]
+elif page == "Leave Applications":
+    st.subheader("Apply for Leave")
+    st.caption(
+        "Submit a leave request. Your HR team will review it and update its status."
+    )
+
+    with st.form("employee_leave_application_form", clear_on_submit=True):
+        leave_type = st.selectbox(
+            "Leave Type",
+            ["Casual Leave", "Earned Leave", "Sick Leave", "Unpaid Leave"],
+        )
+        col1, col2 = st.columns(2)
+        start_date = col1.date_input("Start Date", min_value=date.today())
+        end_date = col2.date_input("End Date", min_value=date.today())
+        submitted = st.form_submit_button(
+            "Submit Leave Request", type="primary"
+        )
+
+    if submitted:
+        if end_date < start_date:
+            st.error("End date cannot be earlier than start date.")
+        else:
+            try:
+                result = api(
+                    "POST",
+                    "/leave/apply",
+                    token,
+                    json={
+                        "leave_type": leave_type,
+                        "start_date": start_date.isoformat(),
+                        "end_date": end_date.isoformat(),
+                    },
+                )
+                st.success(result.get("message", "Leave request submitted successfully."))
+                if result.get("data"):
+                    st.write("Your request details:")
+                    st.json(result["data"])
+            except Exception as e:
+                st.error(f"Unable to submit leave request: {e}")
+
+    st.divider()
+    st.subheader("My Leave History")
+    try:
+        leave_data = api("GET", "/employees/me/leave", token)["data"]
+        if leave_data:
+            st.dataframe(leave_data, use_container_width=True, hide_index=True)
+        else:
+            st.info("You have not submitted any leave applications yet.")
+    except Exception as e:
+        st.error(f"Unable to load your leave history: {e}")
+
+elif page in ("Attendance Records", "Payroll & Salary Details", "Payroll & Salary"):
+    kind = {
+        "Attendance Records": "attendance",
+        "Payroll & Salary Details": "payroll",
+        "Payroll & Salary": "payroll",
+    }[page]
     data = api("GET", f"/employees/me/{kind}", token)["data"]
     st.subheader(page)
     st.dataframe(data, use_container_width=True)
