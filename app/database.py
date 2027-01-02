@@ -496,3 +496,168 @@ def update_leave_status(
         "approval_status": new_status,
         "approver_employee_id": approver_employee_id,
     }
+
+# ==========================================
+# AUTHENTICATION / USER ADMINISTRATION
+# ==========================================
+
+def create_user_account(employee_id, full_name, email, password_hash, role):
+    with get_engine().begin() as connection:
+        connection.execute(
+            text("""
+                INSERT INTO dbo.users
+                    (employee_id, full_name, email, password_hash, role, is_active)
+                VALUES
+                    (:employee_id, :full_name, :email, :password_hash, :role, 1)
+            """),
+            {
+                "employee_id": employee_id,
+                "full_name": full_name,
+                "email": email,
+                "password_hash": password_hash,
+                "role": role,
+            },
+        )
+
+
+def create_employee_record(data):
+    # Columns are based on the employee table structure inspected in this project.
+    with get_engine().begin() as connection:
+        exists = connection.execute(
+            text("SELECT 1 FROM dbo.employees WHERE employee_id = :employee_id"),
+            {"employee_id": data["employee_id"]},
+        ).first()
+        if exists:
+            raise ValueError("Employee ID already exists.")
+
+        connection.execute(
+            text("""
+                INSERT INTO dbo.employees (
+                    employee_id, first_name, last_name, work_email,
+                    department_id, designation, manager_employee_id,
+                    location_city, location_state, country,
+                    employment_type, joining_date, employment_status
+                )
+                VALUES (
+                    :employee_id, :first_name, :last_name, :work_email,
+                    :department_id, :designation, :manager_employee_id,
+                    :location_city, :location_state, :country,
+                    :employment_type, :joining_date, :employment_status
+                )
+            """),
+            data,
+        )
+
+
+def update_employee_record(employee_id, data):
+    allowed = {
+        "first_name", "last_name", "work_email", "department_id",
+        "designation", "manager_employee_id", "location_city",
+        "location_state", "country", "employment_type",
+        "joining_date", "employment_status"
+    }
+    updates = {key: value for key, value in data.items() if key in allowed}
+    if not updates:
+        raise ValueError("No editable employee fields were supplied.")
+    assignments = ", ".join(f"[{key}] = :{key}" for key in updates)
+    updates["employee_id"] = employee_id
+    with get_engine().begin() as connection:
+        result = connection.execute(
+            text(f"UPDATE dbo.employees SET {assignments} WHERE employee_id = :employee_id"),
+            updates,
+        )
+        if result.rowcount == 0:
+            raise LookupError("Employee not found.")
+
+
+def get_current_published_agreement():
+    with get_engine().connect() as connection:
+        row = connection.execute(
+            text("""
+                SELECT TOP (1) agreement_id, version, title, content, published_at
+                FROM dbo.user_agreements
+                WHERE status = 'PUBLISHED'
+                ORDER BY published_at DESC, agreement_id DESC
+            """)
+        ).mappings().first()
+        return dict(row) if row else None
+
+
+def user_accepted_agreement(user_id, agreement_id):
+    with get_engine().connect() as connection:
+        return connection.execute(
+            text("""
+                SELECT 1 FROM dbo.user_agreement_acceptance
+                WHERE user_id = :user_id
+                  AND agreement_id = :agreement_id
+                  AND is_accepted = 1
+            """),
+            {"user_id": user_id, "agreement_id": agreement_id},
+        ).first() is not None
+
+
+def accept_user_agreement(user_id, agreement_id):
+    with get_engine().begin() as connection:
+        connection.execute(
+            text("""
+                MERGE dbo.user_agreement_acceptance AS target
+                USING (SELECT :user_id AS user_id, :agreement_id AS agreement_id) AS source
+                ON target.user_id = source.user_id
+                   AND target.agreement_id = source.agreement_id
+                WHEN MATCHED THEN
+                    UPDATE SET is_accepted = 1, accepted_at = SYSUTCDATETIME()
+                WHEN NOT MATCHED THEN
+                    INSERT (user_id, agreement_id, is_accepted, accepted_at)
+                    VALUES (source.user_id, source.agreement_id, 1, SYSUTCDATETIME());
+            """),
+            {"user_id": user_id, "agreement_id": agreement_id},
+        )
+
+
+def publish_user_agreement(created_by, version, title, content):
+    with get_engine().begin() as connection:
+        connection.execute(
+            text("UPDATE dbo.user_agreements SET status = 'ARCHIVED' WHERE status = 'PUBLISHED'")
+        )
+        result = connection.execute(
+            text("""
+                INSERT INTO dbo.user_agreements
+                    (version, title, content, status, created_by, published_at)
+                VALUES
+                    (:version, :title, :content, 'PUBLISHED', :created_by, SYSUTCDATETIME())
+            """),
+            {
+                "version": version,
+                "title": title,
+                "content": content,
+                "created_by": created_by,
+            },
+        )
+
+
+# ==========================================
+# LIVE HR CHATBOT QUERY HELPERS
+# ==========================================
+
+def get_active_employee_count():
+    """Return the number of active employees."""
+    with get_engine().connect() as connection:
+        return int(connection.execute(
+            text("""
+                SELECT COUNT(*)
+                FROM dbo.employees
+                WHERE employment_status = 'Active'
+            """)
+        ).scalar_one())
+
+
+def get_pending_leave_count():
+    """Return the number of pending leave applications."""
+    with get_engine().connect() as connection:
+        return int(connection.execute(
+            text("""
+                SELECT COUNT(*)
+                FROM dbo.leave_records
+                WHERE approval_status = 'Pending'
+            """)
+        ).scalar_one())

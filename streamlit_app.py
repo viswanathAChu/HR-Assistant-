@@ -1,959 +1,474 @@
-import base64
-import re
-from html import escape as html_escape
-from pathlib import Path
-
 import requests
 import streamlit as st
+from datetime import date
+import os
 
-# ----------------------------------
-# 1. Page Configuration
-# ----------------------------------
+BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
+st.set_page_config(page_title="HR Assistant Portal", page_icon="🏦", layout="wide")
 
-st.set_page_config(
-    page_title="AI HR Assistant",
-    page_icon="🏛️",
-    layout="wide",
-)
-
-# ----------------------------------
-# 2. Backend Configuration
-# ----------------------------------
-
-BASE_URL = "http://127.0.0.1:8000"
-HEALTH_URL = f"{BASE_URL}/health"
-API_URL = f"{BASE_URL}/chat"
-
-# Optional: save your own banking photo here to replace the classical-bank
-# illustration. A soft HDFC-blue veil is applied so text stays readable.
-BACKGROUND_IMAGE_PATH = Path("assets/bank_bg.jpg")
-
-QUICK_PROMPTS = {
-    "Leave policy": "What is the leave policy for bank employees?",
-    "Working hours": "What are the standard working hours and attendance rules?",
-    "Payroll": "How is salary processed and when are payslips issued?",
-    "Roles & duties": "What are the key responsibilities of my role?",
-}
-
-
-# ----------------------------------
-# 3. Background: classical bank facade
-# ----------------------------------
-
-def build_bank_svg() -> str:
-    """Line illustration of a classical bank building, drawn in navy."""
-    w, h = 1600, 900
-    navy = "#0b1f3a"
-    p = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
-         f'preserveAspectRatio="xMidYMax slice">']
-    p.append(f'<rect width="{w}" height="{h}" fill="#faf6ee"/>')
-
-    # fine paper pattern
-    for y in range(0, h, 40):
-        p.append(f'<line x1="0" y1="{y}" x2="{w}" y2="{y}" stroke="#d9bf7a" stroke-width="0.6" opacity=".18"/>')
-
-    stroke = f'stroke="{navy}" stroke-width="2.5" fill="{navy}" fill-opacity=".05" stroke-opacity=".28"'
-
-    # pediment
-    p.append(f'<polygon points="380,350 800,170 1220,350" {stroke}/>')
-    p.append(f'<polygon points="470,335 800,205 1130,335" fill="none" stroke="{navy}" stroke-opacity=".18" stroke-width="1.5"/>')
-    p.append(f'<circle cx="800" cy="290" r="34" fill="none" stroke="{navy}" stroke-opacity=".25" stroke-width="2"/>')
-    # entablature
-    p.append(f'<rect x="360" y="350" width="880" height="26" {stroke}/>')
-    p.append(f'<rect x="350" y="376" width="900" height="16" {stroke}/>')
-
-    # columns
-    for i in range(8):
-        cx = 430 + i * 106
-        p.append(f'<rect x="{cx-30}" y="392" width="60" height="16" {stroke}/>')       # capital
-        p.append(f'<rect x="{cx-22}" y="408" width="44" height="372" {stroke}/>')      # shaft
-        for fx in (-11, 0, 11):                                                        # fluting
-            p.append(f'<line x1="{cx+fx}" y1="410" x2="{cx+fx}" y2="778" stroke="{navy}" stroke-opacity=".14" stroke-width="1.5"/>')
-        p.append(f'<rect x="{cx-30}" y="780" width="60" height="16" {stroke}/>')       # base
-
-    # steps
-    for k in range(5):
-        p.append(f'<rect x="{330-k*30}" y="{796+k*21}" width="{940+k*60}" height="21" {stroke}/>')
-
-    # ornamental coin in each corner
-    for cx, cy in [(120, 130), (1480, 130)]:
-        p.append(f'<circle cx="{cx}" cy="{cy}" r="52" fill="none" stroke="#b08d3c" stroke-opacity=".35" stroke-width="2"/>')
-        p.append(f'<circle cx="{cx}" cy="{cy}" r="42" fill="none" stroke="#b08d3c" stroke-opacity=".25" stroke-width="1"/>')
-        p.append(f'<text x="{cx}" y="{cy+14}" text-anchor="middle" font-size="40" '
-                 f'font-family="Georgia, serif" fill="#b08d3c" fill-opacity=".45">$</text>')
-    p.append("</svg>")
-    return "".join(p)
-
-
-@st.cache_data
-def background_data_uri() -> str:
-    if BACKGROUND_IMAGE_PATH.exists():
-        ext = BACKGROUND_IMAGE_PATH.suffix.lstrip(".").lower().replace("jpg", "jpeg")
-        data = base64.b64encode(BACKGROUND_IMAGE_PATH.read_bytes()).decode()
-        return f"data:image/{ext};base64,{data}"
-    data = base64.b64encode(build_bank_svg().encode()).decode()
-    return f"data:image/svg+xml;base64,{data}"
-
-
-# ----------------------------------
-# 4. Custom CSS (classic navy / ivory / gold + HDFC blue background)
-# ----------------------------------
-
-CSS = """
+st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+/* ---------- Global enterprise theme ---------- */
 :root {
-    --blue: #4B9FE8;
-    --blue-dark: #1769AA;
-    --blue-soft: #EAF5FF;
-    --blue-border: #CFE6FA;
-    --white: #FFFFFF;
-    --ink: #18324B;
-    --muted: #647A90;
-    --green: #16845B;
+    --navy: #10243a;
+    --navy-2: #173653;
+    --blue: #1769aa;
+    --blue-hover: #12558b;
+    --ink: #17212b;
+    --muted: #526273;
+    --line: #dce4ec;
+    --surface: #ffffff;
+    --page: #f3f6fa;
 }
-html, body, .stApp, p, li, label, input, textarea, button, [class*="st-"] {
-    font-family: 'Inter', sans-serif;
+.stApp {
+    background: var(--page);
+    color: var(--ink);
 }
-.stApp { background: #F7FBFF; color: var(--ink); }
-header[data-testid="stHeader"] { background: rgba(255,255,255,.92); }
-.block-container { padding-top: 1.8rem; padding-bottom: 8rem; max-width: 1250px; }
-h1, h2, h3, h4 { color: var(--ink) !important; font-family: 'Inter', sans-serif !important; font-weight: 700 !important; }
-.stApp p, .stApp li, .stApp label { color: var(--ink); }
+html, body, [class*="css"] {
+    color: var(--ink);
+}
+[data-testid="stAppViewContainer"] .main .block-container {
+    max-width: 1440px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+h1, h2, h3, h4, p, label, .stMarkdown, [data-testid="stCaptionContainer"] {
+    color: var(--ink);
+}
+[data-testid="stCaptionContainer"] p {
+    color: var(--muted) !important;
+}
+
+/* ---------- Sidebar ---------- */
+section[data-testid="stSidebar"] {
+    background: var(--navy) !important;
+    border-right: 1px solid #203b56;
+}
+section[data-testid="stSidebar"] > div {
+    background: var(--navy) !important;
+}
+section[data-testid="stSidebar"] * {
+    color: #f4f7fb !important;
+}
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+    color: #d7e2ee !important;
+}
+section[data-testid="stSidebar"] [data-testid="stRadio"] label {
+    background: transparent;
+    border-radius: 9px;
+    padding: 7px 10px;
+    margin: 2px 0;
+}
+section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+    background: #203d59;
+}
+section[data-testid="stSidebar"] [data-testid="stRadio"] label p {
+    color: #f4f7fb !important;
+    font-weight: 500;
+}
+section[data-testid="stSidebar"] hr {
+    border-color: #36506a;
+}
+
+/* ---------- Hero and cards ---------- */
 .hero {
-    background: linear-gradient(135deg, #FFFFFF 0%, #EAF5FF 100%);
-    border: 1px solid var(--blue-border); border-radius: 22px;
-    padding: 30px 24px; text-align: center;
-    box-shadow: 0 8px 28px rgba(35,112,175,.08); margin: 6px 0 24px;
+    padding: 30px 34px;
+    border-radius: 18px;
+    background: linear-gradient(120deg, #ffffff 0%, #eaf2f9 100%);
+    border: 1px solid var(--line);
+    box-shadow: 0 5px 18px rgba(16, 36, 58, .05);
+    margin-bottom: 25px;
 }
-.hero-title { font-size: 36px; font-weight: 800; color: var(--blue-dark); letter-spacing: -.8px; }
-.hero-sub { color: var(--muted); font-size: 15px; margin-top: 8px; }
-.ornament { display:flex; align-items:center; justify-content:center; gap:14px; color:var(--blue); margin:14px auto 8px; max-width:300px; }
-.ornament span.line { flex:1; height:1px; background:var(--blue-border); }
-.hero-tags { font-size:11px; letter-spacing:1.8px; text-transform:uppercase; color:var(--blue-dark); font-weight:700; }
-section[data-testid="stSidebar"] { background: #FFFFFF; border-right: 1px solid var(--blue-border); }
-section[data-testid="stSidebar"] * { color: var(--ink) !important; }
-section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2, section[data-testid="stSidebar"] h3 { color:var(--blue-dark) !important; }
-section[data-testid="stSidebar"] hr { border-color:var(--blue-border); }
-.side-item { padding:9px 5px; border-bottom:1px solid #EDF4FA; font-size:14px; }
-.side-item b.dia { color:var(--blue-dark) !important; margin-right:8px; }
-.status-ok { color:#16845B !important; font-weight:700; }
-.status-bad { color:#C23B48 !important; font-weight:700; }
-section[data-testid="stSidebar"] .stButton > button { background:#F1F8FE; border:1px solid var(--blue-border); color:var(--blue-dark) !important; border-radius:10px; }
-section[data-testid="stSidebar"] .stButton > button:hover { background:var(--blue-soft); border-color:var(--blue); }
-.stTabs [data-baseweb="tab-list"] { gap:18px; border-bottom:1px solid var(--blue-border); }
-.stTabs [data-baseweb="tab"] { background:transparent; padding:10px 8px; color:var(--muted); font-size:15px; font-weight:600; }
-.stTabs [aria-selected="true"] { color:var(--blue-dark) !important; }
-.stTabs [data-baseweb="tab-highlight"] { background-color:var(--blue) !important; height:3px; }
-.stChatMessage { background:#FFFFFF; border:1px solid var(--blue-border); border-radius:16px; box-shadow:0 4px 14px rgba(35,112,175,.05); }
-.stChatMessage p { color:var(--ink); }
-[data-testid="stChatInput"] { background:#FFFFFF; border:1px solid var(--blue-border); border-radius:14px; }
-[data-testid="stChatInput"]:focus-within { border-color:var(--blue); box-shadow:0 0 0 3px rgba(75,159,232,.14); }
-[data-testid="stChatInput"] textarea { color:var(--ink) !important; caret-color:var(--blue-dark); }
-div[data-testid="stChatInput"] { position:fixed; bottom:1rem; left:21%; right:3%; width:auto; transform:none; z-index:1000; background:#FFFFFF; }
-.stButton > button { background:#FFFFFF; color:var(--blue-dark); border:1px solid var(--blue-border); border-radius:10px; font-weight:600; transition:all .18s ease; }
-.stButton > button:hover { background:var(--blue-soft); color:var(--blue-dark); border-color:var(--blue); box-shadow:0 4px 12px rgba(35,112,175,.10); }
-.stButton > button[kind="primary"] { background:var(--blue); color:#FFFFFF; border:1px solid var(--blue); font-weight:700; }
-.stButton > button[kind="primary"]:hover { background:var(--blue-dark); color:#FFFFFF; border-color:var(--blue-dark); }
-[data-testid="stFileUploaderDropzone"] { background:#FFFFFF; border:1.5px dashed var(--blue); border-radius:12px; }
-[data-testid="stFileUploaderDropzone"] * { color:var(--ink); }
-[data-testid="stFileUploaderDropzone"] button { background:var(--blue-soft); color:var(--blue-dark); border:1px solid var(--blue-border); border-radius:8px; }
-.doc-card, .metric-card { background:#FFFFFF; border:1px solid var(--blue-border); border-radius:14px; padding:16px 18px; margin-bottom:12px; box-shadow:0 4px 14px rgba(35,112,175,.05); }
-.doc-card { border-left:4px solid var(--blue); }
-.doc-name { font-size:16px; color:var(--blue-dark); font-weight:700; }
-.doc-meta, .metric-label { color:var(--muted); font-size:12px; }
-.ok { color:var(--green); font-weight:700; }
-.wait { color:#B7791F; font-weight:700; }
-.metric-card { border-top:3px solid var(--blue); text-align:center; }
-.metric-num { font-size:30px; font-weight:800; color:var(--blue-dark); }
-.metric-label { letter-spacing:1px; text-transform:uppercase; }
-[data-testid="stAlert"] { background:#F0F8FF; border:1px solid var(--blue-border); border-radius:12px; color:var(--ink); }
-hr { border-color:var(--blue-border) !important; }
-/* Centred modal pop-ups */
-div[data-testid="stDialog"] > div { border:1px solid var(--blue-border); border-radius:20px; box-shadow:0 18px 55px rgba(24,75,115,.20); }
-div[data-testid="stDialog"] [data-testid="stVerticalBlock"] { gap: .8rem; }
-div[data-testid="stDialog"] h1, div[data-testid="stDialog"] h2, div[data-testid="stDialog"] h3 { color:var(--blue-dark) !important; }
+.hero h1 {
+    color: var(--navy) !important;
+    margin: 0 0 8px 0;
+    font-size: 2.25rem;
+    font-weight: 750;
+    letter-spacing: -.5px;
+}
+.hero p {
+    color: #435568 !important;
+    margin-bottom: 0;
+    font-size: 1.05rem;
+}
+.muted { color: var(--muted) !important; }
+
+/* ---------- Inputs ---------- */
+.stTextInput label, .stTextArea label, .stSelectbox label,
+.stNumberInput label, .stDateInput label {
+    color: var(--ink) !important;
+    font-weight: 600;
+}
+.stTextInput input, .stTextArea textarea, .stNumberInput input,
+.stSelectbox [data-baseweb="select"] > div,
+.stDateInput input {
+    color: #111827 !important;
+    background: #ffffff !important;
+    border: 1px solid #cbd5df !important;
+    border-radius: 9px !important;
+}
+.stTextInput input::placeholder, .stTextArea textarea::placeholder {
+    color: #687789 !important;
+}
+
+/* ---------- Buttons ---------- */
+.stButton > button, .stFormSubmitButton > button {
+    background: var(--blue);
+    color: #ffffff !important;
+    border: 1px solid var(--blue);
+    border-radius: 9px;
+    min-height: 42px;
+    font-weight: 650;
+    transition: background .15s ease, transform .15s ease;
+}
+.stButton > button:hover, .stFormSubmitButton > button:hover {
+    background: var(--blue-hover);
+    border-color: var(--blue-hover);
+    color: #ffffff !important;
+}
+section[data-testid="stSidebar"] .stButton > button {
+    background: #ffffff;
+    color: var(--navy) !important;
+    border-color: #ffffff;
+}
+section[data-testid="stSidebar"] .stButton > button:hover {
+    background: #e8eef5;
+    color: var(--navy) !important;
+}
+
+/* ---------- Chat ---------- */
+[data-testid="stChatMessage"] {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: 0 2px 8px rgba(16, 36, 58, .035);
+}
+[data-testid="stChatMessage"] p,
+[data-testid="stChatMessage"] li {
+    color: #17212b !important;
+}
+[data-testid="stChatInput"] {
+    border: 1px solid #cbd5df;
+    border-radius: 12px;
+    background: #ffffff;
+}
+[data-testid="stChatInput"] textarea {
+    color: #111827 !important;
+}
+
+/* ---------- Data and forms ---------- */
+[data-testid="stDataFrame"], [data-testid="stTable"] {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+}
+[data-testid="stForm"] {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+}
+div[data-testid="stAlert"] {
+    border-radius: 10px;
+}
 </style>
-"""
-
-st.markdown(CSS.replace("__BG__", background_data_uri()), unsafe_allow_html=True)
-
-
-# ----------------------------------
-# 5. Helpers
-# ----------------------------------
-
-def check_backend():
-    """Return whether the FastAPI process is responding."""
-    try:
-        r = requests.get(HEALTH_URL, timeout=3)
-        r.raise_for_status()
-        return r.json().get("status") == "online"
-    except (requests.exceptions.RequestException, ValueError):
-        return False
-
-
-
-def ask_backend(prompt: str, conversation_id: str | None):
-    payload = {"message": prompt}
-    if conversation_id:
-        payload["conversation_id"] = conversation_id
-
-    try:
-        response = requests.post(API_URL, json=payload, timeout=300)
-        response.raise_for_status()
-        result = response.json()
-        answer = result.get("response")
-        if not isinstance(answer, str) or not answer.strip():
-            return "The Foundry agent returned an empty answer. Check that the agent is configured with File Search and has a ready vector store.", conversation_id
-        return answer, result.get("conversation_id", conversation_id)
-    except requests.exceptions.ConnectionError:
-        return "Unable to connect to FastAPI. Please make sure the backend is running.", conversation_id
-    except requests.exceptions.Timeout:
-        return "The request timed out while waiting for the Foundry agent. Please try again.", conversation_id
-    except requests.exceptions.RequestException as error:
-        detail = ""
-        if error.response is not None:
-            try:
-                detail = error.response.json().get("detail", "")
-            except ValueError:
-                detail = error.response.text
-        return f"The Foundry request failed: {detail or error}", conversation_id
-    except (ValueError, KeyError):
-        return "The backend returned an invalid response.", conversation_id
-
-
-def fetch_employee_data(employee_id: str, service: str):
-    """
-    Fetch employee information from the FastAPI backend,
-    which retrieves the records from Azure SQL.
-    """
-
-    endpoint_mapping = {
-        "employee": f"/employees/{employee_id}",
-        "leave": f"/employees/{employee_id}/leave",
-        "attendance": f"/employees/{employee_id}/attendance",
-        "payroll": f"/employees/{employee_id}/payroll",
-    }
-
-    if service not in endpoint_mapping:
-        return None, "Invalid employee service selected."
-
-    url = f"{BASE_URL}{endpoint_mapping[service]}"
-
-    try:
-        response = requests.get(url, timeout=30)
-        response.raise_for_status()
-
-        result = response.json()
-
-        if not isinstance(result, dict):
-            return None, "Invalid response received from FastAPI."
-
-        if result.get("success") is False:
-            return None, result.get("detail", "Unable to fetch employee data.")
-
-        return result, None
-
-    except requests.exceptions.ConnectionError:
-        return None, "Cannot connect to FastAPI. Check whether the backend is running."
-
-    except requests.exceptions.Timeout:
-        return None, "Database request timed out. Please try again."
-
-    except requests.exceptions.HTTPError:
-        try:
-            detail = response.json().get("detail", response.text)
-        except ValueError:
-            detail = response.text
-
-        return None, f"API error ({response.status_code}): {detail}"
-
-    except requests.exceptions.RequestException as error:
-        return None, f"Request failed: {error}"
-
-    except ValueError:
-        return None, "FastAPI returned invalid JSON."
-
-
-# ----------------------------------
-# HR Dashboard API Helpers
-# ----------------------------------
-
-def verify_hr_employee(employee_id: str):
-    """Verify whether an employee has active HR access."""
-
-    try:
-        response = requests.get(
-            f"{BASE_URL}/hr/{employee_id}",
-            timeout=15
-        )
-        response.raise_for_status()
-
-        result = response.json()
-        return result.get("data", result), None
-
-    except requests.exceptions.HTTPError:
-        try:
-            detail = response.json().get("detail", response.text)
-        except ValueError:
-            detail = response.text
-
-        return None, f"HR verification failed: {detail}"
-
-    except requests.exceptions.RequestException as error:
-        return None, f"Unable to connect to HR service: {error}"
-
-    except ValueError:
-        return None, "Invalid response received from HR service."
-
-
-def fetch_pending_leave_requests():
-    """Retrieve pending leave applications."""
-
-    try:
-        response = requests.get(
-            f"{BASE_URL}/hr/leave/pending",
-            timeout=30
-        )
-        response.raise_for_status()
-
-        result = response.json()
-
-        if isinstance(result, dict):
-            result = result.get("data", result.get("requests", []))
-
-        if not isinstance(result, list):
-            return None, "Invalid pending leave response."
-
-        return result, None
-
-    except requests.exceptions.RequestException as error:
-        return None, f"Unable to retrieve pending requests: {error}"
-
-    except ValueError:
-        return None, "FastAPI returned invalid JSON."
-
-
-def submit_leave_decision(
-    leave_id: str,
-    approver_employee_id: str,
-    decision: str
-):
-    """Approve or reject a pending leave request."""
-
-    try:
-        response = requests.put(
-            f"{BASE_URL}/hr/leave/{leave_id}/decision",
-            json={
-                "approver_employee_id": approver_employee_id,
-                "decision": decision
-            },
-            timeout=30
-        )
-
-        response.raise_for_status()
-        return response.json(), None
-
-    except requests.exceptions.HTTPError:
-        try:
-            detail = response.json().get("detail", response.text)
-        except ValueError:
-            detail = response.text
-
-        return None, f"Decision failed: {detail}"
-
-    except requests.exceptions.RequestException as error:
-        return None, f"Unable to submit decision: {error}"
-
-    except ValueError:
-        return None, "FastAPI returned invalid JSON."
-
-
-# ----------------------------------
-# HR Dashboard API Helpers
-# ----------------------------------
-
-def verify_hr_employee(employee_id: str):
-    """Verify whether an employee has active HR access."""
-
-    try:
-        response = requests.get(
-            f"{BASE_URL}/hr/{employee_id}",
-            timeout=15
-        )
-        response.raise_for_status()
-
-        result = response.json()
-        return result.get("data", result), None
-
-    except requests.exceptions.HTTPError:
-        try:
-            detail = response.json().get("detail", response.text)
-        except ValueError:
-            detail = response.text
-
-        return None, f"HR verification failed: {detail}"
-
-    except requests.exceptions.RequestException as error:
-        return None, f"Unable to connect to HR service: {error}"
-
-    except ValueError:
-        return None, "Invalid response received from HR service."
-
-
-def fetch_pending_leave_requests():
-    """Retrieve pending leave applications."""
-
-    try:
-        response = requests.get(
-            f"{BASE_URL}/hr/leave/pending",
-            timeout=30
-        )
-        response.raise_for_status()
-
-        result = response.json()
-
-        if isinstance(result, dict):
-            result = result.get("data", result.get("requests", []))
-
-        if not isinstance(result, list):
-            return None, "Invalid pending leave response."
-
-        return result, None
-
-    except requests.exceptions.RequestException as error:
-        return None, f"Unable to retrieve pending requests: {error}"
-
-    except ValueError:
-        return None, "FastAPI returned invalid JSON."
-
-
-def submit_leave_decision(
-    leave_id: str,
-    approver_employee_id: str,
-    decision: str
-):
-    """Approve or reject a pending leave request."""
-
-    try:
-        response = requests.put(
-            f"{BASE_URL}/hr/leave/{leave_id}/decision",
-            json={
-                "approver_employee_id": approver_employee_id,
-                "decision": decision
-            },
-            timeout=30
-        )
-
-        response.raise_for_status()
-        return response.json(), None
-
-    except requests.exceptions.HTTPError:
-        try:
-            detail = response.json().get("detail", response.text)
-        except ValueError:
-            detail = response.text
-
-        return None, f"Decision failed: {detail}"
-
-    except requests.exceptions.RequestException as error:
-        return None, f"Unable to submit decision: {error}"
-
-    except ValueError:
-        return None, "FastAPI returned invalid JSON."
-
-
-
-def handle_prompt(prompt: str):
-    with st.chat_message("user", avatar="👤"):
-        st.markdown(prompt)
-    st.session_state.messages.append({"role": "user", "content": prompt})
-
-    with st.chat_message("assistant", avatar="🏛️"):
-        with st.spinner("Consulting the knowledge base..."):
-            answer, conversation_id = ask_backend(
-                prompt, st.session_state.foundry_conversation_id
-            )
-            st.session_state.foundry_conversation_id = conversation_id
-        st.markdown(answer)
-    st.session_state.messages.append({"role": "assistant", "content": answer})
-
-
-# ----------------------------------
-# 6. Session state
-# ----------------------------------
-
-if "messages" not in st.session_state:
+""", unsafe_allow_html=True)
+
+def api(method, path, token=None, **kwargs):
+    headers = kwargs.pop("headers", {})
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    response = requests.request(method, f"{BASE_URL}{path}", headers=headers, timeout=45, **kwargs)
+    if response.status_code >= 400:
+        try: detail = response.json().get("detail", response.text)
+        except Exception: detail = response.text
+        raise RuntimeError(f"{response.status_code}: {detail}")
+    return response.json() if response.content else {}
+
+if "token" not in st.session_state: st.session_state.token = None
+if "user" not in st.session_state: st.session_state.user = None
+if "conversation_id" not in st.session_state: st.session_state.conversation_id = None
+if "messages" not in st.session_state: st.session_state.messages = []
+
+def logout():
+    st.session_state.token = None
+    st.session_state.user = None
     st.session_state.messages = []
-if "pending_prompt" not in st.session_state:
-    st.session_state.pending_prompt = None
-if "foundry_conversation_id" not in st.session_state:
-    st.session_state.foundry_conversation_id = None
+    st.session_state.conversation_id = None
+    st.rerun()
 
-if "hr_verified" not in st.session_state:
-    st.session_state.hr_verified = None
-
-if "refresh_hr_requests" not in st.session_state:
-    st.session_state.refresh_hr_requests = True
-
-
-# ----------------------------------
-# 7. Employee and HR portal
-# ----------------------------------
-
-def submit_leave_application(employee_id, leave_type, start_date, end_date):
-    """Submit a leave request through the existing FastAPI endpoint."""
-    try:
-        response = requests.post(
-            f"{BASE_URL}/leave/apply",
-            json={
-                "employee_id": employee_id,
-                "leave_type": leave_type,
-                "start_date": start_date.isoformat(),
-                "end_date": end_date.isoformat(),
-            },
-            timeout=30,
-        )
-        response.raise_for_status()
-        return response.json(), None
-    except requests.exceptions.HTTPError:
+if not st.session_state.token:
+    st.markdown('<div class="hero"><h1>HR Assistant</h1><p class="muted">Secure employee and HR services portal</p></div>', unsafe_allow_html=True)
+    with st.form("login_form"):
+        st.subheader("Sign in")
+        employee_id = st.text_input("Employee ID", placeholder="e.g. EMP0003")
+        password = st.text_input("Password", type="password")
+        submitted = st.form_submit_button("Login", type="primary", use_container_width=True)
+    if submitted:
         try:
-            detail = response.json().get("detail", response.text)
-        except ValueError:
-            detail = response.text
-        return None, f"Leave request failed: {detail}"
-    except requests.exceptions.RequestException as error:
-        return None, f"Unable to submit leave request: {error}"
+            result = api("POST", "/auth/login", json={"employee_id":employee_id,"password":password})
+            st.session_state.token = result["access_token"]
+            st.session_state.user = result["user"]
+            st.rerun()
+        except Exception as e:
+            st.error(str(e))
+    st.stop()
 
+token = st.session_state.token
+try:
+    user = api("GET", "/auth/me", token)
+    st.session_state.user = user
+except Exception:
+    st.error("Your session has expired. Please log in again.")
+    logout()
 
-def employee_display_name(employee):
-    """Build a display name from common employee-table column names."""
-    if not isinstance(employee, dict):
-        return "Employee"
+user = st.session_state.user
+role = user["role"]
 
-    for key in ("employee_name", "full_name", "name"):
-        value = employee.get(key)
-        if value and str(value).strip():
-            return str(value).strip()
-
-    first_name = employee.get("first_name") or employee.get("firstname") or ""
-    last_name = employee.get("last_name") or employee.get("lastname") or ""
-    combined = f"{first_name} {last_name}".strip()
-    return combined or "Employee"
-
-
-def show_employee_records(employee_id, service, heading):
-    """Display the signed-in employee's records returned by FastAPI."""
-    result, error = fetch_employee_data(employee_id, service)
-    st.subheader(heading)
-
-    if error:
-        st.error(error)
-        return
-
-    data = result.get("data", result)
-    if isinstance(data, list):
-        if data:
-            st.dataframe(data, use_container_width=True, hide_index=True)
+# First-login password setup: temporary passwords cannot be used to enter the portal.
+if user.get("must_change_password", False):
+    st.title("Set Your Personal Password")
+    st.info("Your HR team issued a temporary password. Create your own password to continue.")
+    with st.form("first_login_password_form"):
+        current_pw = st.text_input("Temporary password", type="password")
+        new_pw = st.text_input("New password (minimum 12 characters)", type="password")
+        confirm_pw = st.text_input("Confirm new password", type="password")
+        change_now = st.form_submit_button("Set password", type="primary")
+    if change_now:
+        if new_pw != confirm_pw:
+            st.error("The new passwords do not match.")
+        elif len(new_pw) < 12:
+            st.error("Your new password must contain at least 12 characters.")
         else:
-            st.info("No records were found.")
-    elif isinstance(data, dict):
-        st.json(data)
-    else:
-        st.write(data)
+            try:
+                api("POST", "/auth/change-password", st.session_state.token, json={"current_password": current_pw, "new_password": new_pw})
+                st.success("Password changed. Please log in with your new password.")
+                st.session_state.token = None
+                st.session_state.user = None
+                st.rerun()
+            except Exception as e:
+                st.error(str(e))
+    st.stop()
+is_hr = role in ("HR_ADMIN", "HR_EXECUTIVE")
+if not is_hr and role != "EMPLOYEE":
+    st.error("Your account role is not recognized.")
+    logout()
 
+# Agreement gate before showing any portal page.
+try:
+    agreement_state = api("GET", "/agreements/current", token)
+except Exception as e:
+    st.error(f"Unable to check User Agreement: {e}")
+    st.stop()
 
-# Initialise session state.
-state_defaults = {
-    "messages": [],
-    "pending_prompt": None,
-    "foundry_conversation_id": None,
-    "hr_verified": None,
-    "refresh_hr_requests": True,
-    "employee_id": "",
-    "employee_record": None,
-    "employee_loaded": False,
-}
-for key, default_value in state_defaults.items():
-    if key not in st.session_state:
-        st.session_state[key] = default_value
-
-
-backend_online = check_backend()
+if agreement_state.get("required") and not agreement_state.get("accepted"):
+    agreement = agreement_state["agreement"]
+    st.title("User Agreement")
+    st.caption(f"Version {agreement['version']}")
+    st.text_area("Please read the agreement", agreement["content"], height=320, disabled=True)
+    if st.checkbox("I have read and agree to the User Agreement", key="agreement_confirm"):
+        if st.button("Accept and continue", type="primary"):
+            try:
+                api("POST", "/agreements/accept", token, json={"agreement_id":agreement["agreement_id"]})
+                st.rerun()
+            except Exception as e: st.error(str(e))
+    st.stop()
 
 with st.sidebar:
-    st.markdown("## 🏛️ HR Assistant")
-    st.caption("Employee self-service and HR administration")
+    st.markdown("## 🏦 HR Assistant")
+    st.write(f"**{user['full_name']}**")
+    st.caption(f"{user['employee_id']} · {role.replace('_',' ').title()}")
     st.divider()
-
-    if backend_online:
-        st.markdown(
-            '<div class="side-item">Backend &nbsp;<span class="status-ok">● Online</span></div>',
-            unsafe_allow_html=True,
-        )
-    else:
-        st.markdown(
-            '<div class="side-item">Backend &nbsp;<span class="status-bad">● Offline</span></div>',
-            unsafe_allow_html=True,
-        )
-
-    st.markdown(
-        '<div class="side-item">Knowledge base &nbsp;<b>Azure AI Search · via Foundry</b></div>',
-        unsafe_allow_html=True,
-    )
+    items = ["New Chat", "My Profile", "Account Security", "Leave Applications", "Attendance Records", "Payroll & Salary", "Salary Hike Requests", "HR Policies & Guidelines"]
+    if is_hr:
+        items = ["New Chat", "Employee Management", "Employee Information", "Pending Leave Applications", "Leave Approvals", "Attendance Management", "Payroll Management", "Account Security", "Salary Hike Requests", "HR Policies & Guidelines"]
+        if role == "HR_ADMIN": items += ["User Agreement Management"]
+    page = st.radio("Navigation", items, label_visibility="collapsed")
     st.divider()
+    if st.button("Log out", use_container_width=True): logout()
 
-    selected_page = st.radio(
-        "Choose a section",
-        ["AI Assistant", "HR Dashboard"],
-        key="selected_page",
-    )
-    st.divider()
-    if st.button("Clear conversation", use_container_width=True):
-        st.session_state.messages = []
-        st.session_state.foundry_conversation_id = None
-        st.rerun()
-    st.caption("AI HR Assistant · Version 4.1")
+st.markdown(f'<div class="hero"><h1>{"HR Management Portal" if is_hr else "Employee Self-Service Portal"}</h1><p class="muted">Welcome, {user["full_name"]}. Your access is restricted to your assigned role.</p></div>', unsafe_allow_html=True)
 
+if page == "Account Security":
+    st.subheader("Change Password")
+    st.caption("Use a unique password that is at least 12 characters long.")
+    with st.form("change_password_form"):
+        current_pw = st.text_input("Current password", type="password")
+        new_pw = st.text_input("New password", type="password")
+        confirm_pw = st.text_input("Confirm new password", type="password")
+        submitted = st.form_submit_button("Update password", type="primary")
+    if submitted:
+        if new_pw != confirm_pw:
+            st.error("The new passwords do not match.")
+        elif len(new_pw) < 12:
+            st.error("New password must contain at least 12 characters.")
+        else:
+            try:
+                api("POST", "/auth/change-password", token, json={"current_password": current_pw, "new_password": new_pw})
+                st.success("Password changed. Please log in again.")
+                logout()
+            except Exception as e:
+                st.error(str(e))
 
-# ----------------------------------
-# 8. Employee main interface
-# ----------------------------------
-
-if selected_page == "AI Assistant":
-    st.markdown(
-        """
-        <div class="hero">
-            <div class="hero-title">AI HR Assistant</div>
-            <div class="hero-sub">Your confidential employee self-service portal</div>
-            <div class="ornament"><span class="line"></span>◆<span class="line"></span></div>
-            <div class="hero-tags">Secure · Document-grounded · Employee self-service</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.divider()
-    st.subheader("💬 Ask Anything to HR")
-    st.caption(
-        "Enter your Employee ID to load your employee services, or ask a question "
-        "about HR policies, leave, attendance or payroll."
-    )
-
-    if not st.session_state.messages:
-        cols = st.columns(len(QUICK_PROMPTS))
-        for col, (label, prompt_text) in zip(cols, QUICK_PROMPTS.items()):
-            if col.button(label, use_container_width=True, key=f"employee_qp_{label}"):
-                st.session_state.pending_prompt = prompt_text
-                st.rerun()
-
-    for message in st.session_state.messages:
-        avatar = "👤" if message["role"] == "user" else "🏛️"
-        with st.chat_message(message["role"], avatar=avatar):
-            st.markdown(message["content"])
-
-    user_input = st.chat_input(
-        "Enter Employee ID (e.g. EMP0002) or ask anything to HR..."
-    )
-    prompt = user_input or st.session_state.pending_prompt
-    st.session_state.pending_prompt = None
-
+elif page == "New Chat":
+    st.subheader("🤖 HR Assistant Chatbot")
+    st.caption("Ask questions about HR policies, leave, attendance, payroll and workplace guidelines.")
+    for msg in st.session_state.messages:
+        with st.chat_message(msg["role"]): st.markdown(msg["content"])
+    prompt = st.chat_input("Ask your HR Assistant...")
     if prompt:
-        st.session_state.messages.append({"role": "user", "content": prompt})
+        st.session_state.messages.append({"role":"user","content":prompt})
+        with st.chat_message("user"): st.markdown(prompt)
+        try:
+            result = api("POST", "/chat", token, json={"message":prompt,"conversation_id":st.session_state.conversation_id})
+            st.session_state.conversation_id = result.get("conversation_id")
+            answer = result["response"]
+        except Exception as e: answer = f"Unable to get a response: {e}"
+        st.session_state.messages.append({"role":"assistant","content":answer})
+        with st.chat_message("assistant"): st.markdown(answer)
 
-        # Recognise an employee ID in the same chat input bar.
-        employee_id_match = re.fullmatch(
-            r"(?i)\s*(EMP\d+)\s*", prompt
+elif page in ("My Profile",):
+    data = api("GET", "/employees/me", token)["data"]
+    st.subheader("My Employee Profile")
+    st.json(data)
+
+elif page == "Leave Applications":
+    st.subheader("Apply for Leave")
+    st.caption(
+        "Submit a leave request. Your HR team will review it and update its status."
+    )
+
+    with st.form("employee_leave_application_form", clear_on_submit=True):
+        leave_type = st.selectbox(
+            "Leave Type",
+            ["Casual Leave", "Earned Leave", "Sick Leave", "Unpaid Leave"],
+        )
+        col1, col2 = st.columns(2)
+        start_date = col1.date_input("Start Date", min_value=date.today())
+        end_date = col2.date_input("End Date", min_value=date.today())
+        submitted = st.form_submit_button(
+            "Submit Leave Request", type="primary"
         )
 
-        if employee_id_match:
-            requested_id = employee_id_match.group(1).upper()
-            with st.spinner("Finding your employee record..."):
-                profile_result, profile_error = fetch_employee_data(
-                    requested_id, "employee"
-                )
-
-            if profile_error:
-                answer = (
-                    f"I couldn't find an employee record for {requested_id}. "
-                    "Please check the ID and try again."
-                )
-            else:
-                profile = profile_result.get("data", profile_result)
-                if not isinstance(profile, dict):
-                    answer = (
-                        "I received an unexpected employee record. "
-                        "Please contact the HR team."
-                    )
-                else:
-                    st.session_state.employee_id = requested_id
-                    st.session_state.employee_record = profile
-                    st.session_state.employee_loaded = True
-                    employee_name = employee_display_name(profile)
-                    answer = (
-                        f"Hi {employee_name}! What can I do for you today? "
-                        "Your employee services are available below: leave "
-                        "management, attendance, payroll, salary hike requests "
-                        "and your HR request history."
-                    )
-
-            st.session_state.messages.append(
-                {"role": "assistant", "content": answer}
-            )
-            st.rerun()
-
+    if submitted:
+        if end_date < start_date:
+            st.error("End date cannot be earlier than start date.")
         else:
-            if not st.session_state.employee_loaded:
-                answer = (
-                    "Welcome to the AI HR Assistant. Please enter your Employee ID "
-                    "in this chat first so I can load your employee services."
+            try:
+                result = api(
+                    "POST",
+                    "/leave/apply",
+                    token,
+                    json={
+                        "leave_type": leave_type,
+                        "start_date": start_date.isoformat(),
+                        "end_date": end_date.isoformat(),
+                    },
                 )
-            else:
-                with st.spinner("Consulting the Foundry agent..."):
-                    answer, conversation_id = ask_backend(
-                        prompt, st.session_state.foundry_conversation_id
-                    )
-                    st.session_state.foundry_conversation_id = conversation_id
+                st.success(result.get("message", "Leave request submitted successfully."))
+                if result.get("data"):
+                    st.write("Your request details:")
+                    st.json(result["data"])
+            except Exception as e:
+                st.error(f"Unable to submit leave request: {e}")
 
-            st.session_state.messages.append(
-                {"role": "assistant", "content": answer}
-            )
-            st.rerun()
-
-
-    # Employee ID is entered in the same Ask Anything chat bar.
-    # When an ID is submitted, fetch the employee record and answer in a sentence.
-    employee_id = st.session_state.employee_id.strip()
-    employee_record = st.session_state.employee_record
-
-    if st.session_state.employee_loaded and employee_record:
-        # Main-interface employee service menu appears after the employee ID
-        # is recognised through the chat input.
-        employee_name = employee_display_name(employee_record)
-        st.markdown(
-            f"### Employee Services for {html_escape(employee_name)}"
-        )
-
-        # Main-interface employee service menu: all services are visible here,
-        # rather than hidden in the sidebar.
-        st.markdown("## Employee Services")
-        service_tabs = st.tabs([
-            "📅 Leave Management",
-            "🕒 Attendance",
-            "💰 Payroll",
-            "📈 Salary Hike Request",
-            "📋 My HR Requests",
-        ])
-
-        with service_tabs[0]:
-            st.subheader("Request Leave")
-            st.caption("Submit a leave application and check your leave history.")
-            with st.form("employee_leave_request_form"):
-                st.text_input("Employee ID", value=employee_id, disabled=True)
-                leave_type = st.selectbox(
-                    "Leave Type",
-                    ["Casual Leave", "Earned Leave", "Sick Leave", "Unpaid Leave"],
-                )
-                start_date = st.date_input("Start Date")
-                end_date = st.date_input("End Date")
-                leave_submitted = st.form_submit_button("Submit Leave Request", type="primary")
-
-            if leave_submitted:
-                if end_date < start_date:
-                    st.error("End date cannot be earlier than start date.")
-                else:
-                    with st.spinner("Submitting your leave request..."):
-                        leave_result, leave_error = submit_leave_application(
-                            employee_id, leave_type, start_date, end_date
-                        )
-                    if leave_error:
-                        st.error(leave_error)
-                    else:
-                        st.success("Your leave request was submitted successfully.")
-                        st.json(leave_result.get("data", leave_result))
-
-            st.divider()
-            st.subheader("My Leave History")
-            show_employee_records(employee_id, "leave", "Leave Records")
-
-        with service_tabs[1]:
-            show_employee_records(employee_id, "attendance", "My Attendance")
-
-        with service_tabs[2]:
-            st.warning(
-                "Payroll information is sensitive. Production access must be protected "
-                "by authenticated login and backend employee-ownership checks."
-            )
-            show_employee_records(employee_id, "payroll", "My Payroll Records")
-
-        with service_tabs[3]:
-            st.subheader("Request a Salary Review")
-            st.info(
-                "The request form is displayed, but submission is not active yet. "
-                "The current FastAPI backend does not have a salary-hike request endpoint "
-                "or a salary-hike database table."
-            )
-            with st.form("salary_hike_request_form"):
-                st.text_input("Employee ID", value=employee_id, disabled=True)
-                requested_salary = st.number_input(
-                    "Requested Salary (₹)", min_value=0, step=1000
-                )
-                reason = st.text_area("Reason for Salary Review")
-                comments = st.text_area("Additional Comments (optional)")
-                st.form_submit_button("Submit Salary Hike Request", disabled=True)
-
-        with service_tabs[4]:
-            st.subheader("My HR Requests")
-            st.info(
-                "Your leave requests are shown in Leave Management. Salary-hike request "
-                "tracking will be available after its backend API and database table are added."
-            )
-    else:
-        st.info(
-            "Enter your Employee ID in the Ask Anything bar below to open your "
-            "employee services, or type an HR question."
-        )
-
-
-
-# ----------------------------------
-# 9. HR-only dashboard area
-# ----------------------------------
-
-elif selected_page == "HR Dashboard":
-    st.markdown(
-        """
-        <div class="hero">
-            <div class="hero-title">HR Dashboard</div>
-            <div class="hero-sub">Employee administration and leave monitoring</div>
-            <div class="hero-tags">HR management · Leave approvals · Monitoring</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.subheader("HR Employee Verification")
-    hr_employee_id = st.text_input(
-        "Enter HR Employee ID",
-        placeholder="Example: EMP0009",
-        key="hr_employee_id_input",
-    )
-
-    if st.button("Verify HR Access", use_container_width=True):
-        if hr_employee_id.strip():
-            with st.spinner("Verifying HR employee..."):
-                hr_result, hr_error = verify_hr_employee(hr_employee_id.strip())
-            if hr_error:
-                st.error(hr_error)
-                st.session_state.hr_verified = None
-            else:
-                st.session_state.hr_verified = hr_result
-                st.session_state.hr_verified_id = hr_employee_id.strip()
+    st.divider()
+    st.subheader("My Leave History")
+    try:
+        leave_data = api("GET", "/employees/me/leave", token)["data"]
+        if leave_data:
+            st.dataframe(leave_data, use_container_width=True, hide_index=True)
         else:
-            st.warning("Please enter an HR Employee ID.")
+            st.info("You have not submitted any leave applications yet.")
+    except Exception as e:
+        st.error(f"Unable to load your leave history: {e}")
 
-    if st.session_state.get("hr_verified"):
-        hr_data = st.session_state.hr_verified
-        verified_hr_id = st.session_state.get("hr_verified_id", "")
-        st.success("HR employee record verified.")
-        st.json(hr_data)
-        hr_role = str(hr_data.get("designation", ""))
+elif page in ("Attendance Records", "Payroll & Salary Details", "Payroll & Salary"):
+    kind = {
+        "Attendance Records": "attendance",
+        "Payroll & Salary Details": "payroll",
+        "Payroll & Salary": "payroll",
+    }[page]
+    data = api("GET", f"/employees/me/{kind}", token)["data"]
+    st.subheader(page)
+    st.dataframe(data, use_container_width=True)
 
-        # Employee records are shown only inside the HR Dashboard.
-        st.divider()
-        st.subheader("Employee Information (HR Only)")
-        st.caption("Search for an employee by ID to view their database record.")
-        employee_lookup_col, employee_lookup_button_col = st.columns([3, 1])
-        with employee_lookup_col:
-            hr_lookup_employee_id = st.text_input(
-                "Employee ID to search",
-                placeholder="Example: EMP0001",
-                key="hr_employee_lookup_id",
-            )
-        with employee_lookup_button_col:
-            st.write("")
-            st.write("")
-            lookup_employee = st.button(
-                "Fetch Employee",
-                type="primary",
-                use_container_width=True,
-                key="hr_fetch_employee",
-            )
+elif page == "Employee Management":
+    st.subheader("Add New Employee")
+    with st.form("add_employee"):
+        c1,c2 = st.columns(2)
+        eid = c1.text_input("Employee ID")
+        first = c2.text_input("First name")
+        last = c1.text_input("Last name")
+        email = c2.text_input("Official email")
+        dept = c1.number_input("Department ID", min_value=1, step=1)
+        designation = c2.text_input("Designation")
+        manager = c1.text_input("Reporting manager employee ID")
+        city = c2.text_input("City")
+        state = c1.text_input("State")
+        country = c2.text_input("Country", value="India")
+        emp_type = c1.selectbox("Employment type", ["Permanent","Contract","Intern"])
+        joining = c2.date_input("Joining date", value=date.today())
+        account_role = st.selectbox("Account role", ["EMPLOYEE","HR_EXECUTIVE"])
+        temp_pw = st.text_input("Temporary password (minimum 12 characters)", type="password")
+        save = st.form_submit_button("Create employee and login", type="primary")
+    if save:
+        payload = {"employee_id":eid,"first_name":first,"last_name":last or None,"work_email":email,"department_id":int(dept),"designation":designation,"manager_employee_id":manager or None,"location_city":city or None,"location_state":state or None,"country":country or None,"employment_type":emp_type,"joining_date":joining.isoformat(),"employment_status":"Active","temporary_password":temp_pw,"role":account_role}
+        try: st.success(api("POST","/hr/employees",token,json=payload)["message"])
+        except Exception as e: st.error(str(e))
+    st.divider()
+    st.subheader("Edit Existing Employee")
+    with st.form("edit_employee"):
+        edit_id = st.text_input("Employee ID to edit")
+        edit_designation = st.text_input("New designation (leave blank to keep unchanged)")
+        edit_status = st.selectbox("Employment status", ["No change","Active","Inactive"])
+        edit_email = st.text_input("New official email (optional)")
+        edit = st.form_submit_button("Save changes")
+    if edit:
+        changes={}
+        if edit_designation: changes["designation"]=edit_designation
+        if edit_status!="No change": changes["employment_status"]=edit_status
+        if edit_email: changes["work_email"]=edit_email
+        if changes:
+            try: st.success(api("PUT",f"/hr/employees/{edit_id}",token,json=changes)["message"])
+            except Exception as e: st.error(str(e))
 
-        if lookup_employee:
-            if not hr_lookup_employee_id.strip():
-                st.warning("Enter an employee ID to search.")
-            else:
-                with st.spinner("Retrieving employee record from Azure SQL..."):
-                    hr_employee_result, hr_employee_error = fetch_employee_data(
-                        hr_lookup_employee_id.strip(), "employee"
-                    )
-                if hr_employee_error:
-                    st.error(hr_employee_error)
-                else:
-                    hr_employee_data = hr_employee_result.get(
-                        "data", hr_employee_result
-                    )
-                    if isinstance(hr_employee_data, dict):
-                        st.success("Employee record retrieved.")
-                        st.dataframe(
-                            [
-                                {"Field": key.replace("_", " ").title(), "Value": value}
-                                for key, value in hr_employee_data.items()
-                            ],
-                            use_container_width=True,
-                            hide_index=True,
-                        )
-                    else:
-                        st.error("Unexpected employee record format returned by the API.")
+elif page == "Employee Information":
+    eid = st.text_input("Employee ID to look up")
+    if st.button("Find employee"):
+        try: st.json(api("GET",f"/hr/employees/{eid}",token)["data"])
+        except Exception as e: st.error(str(e))
 
-        st.divider()
-        st.subheader("Pending Leave Requests")
-        if st.button("Refresh Pending Requests"):
-            st.session_state.refresh_hr_requests = True
+elif page == "Pending Leave Applications":
+    if st.button("Refresh pending requests"):
+        try:
+            result=api("GET","/hr/leave/pending",token)
+            st.dataframe(result["requests"],use_container_width=True)
+        except Exception as e: st.error(str(e))
 
-        if st.session_state.get("refresh_hr_requests", True):
-            with st.spinner("Loading pending leave requests..."):
-                pending_data, pending_error = fetch_pending_leave_requests()
+elif page == "Leave Approvals":
+    try:
+        result=api("GET","/hr/leave/pending",token)
+        st.dataframe(result["requests"],use_container_width=True)
+        with st.form("leave_decision"):
+            leave_id=st.text_input("Leave ID")
+            decision=st.selectbox("Decision",["Approved","Rejected"])
+            submit=st.form_submit_button("Submit decision")
+        if submit:
+            st.success(api("PUT",f"/hr/leave/{leave_id}/decision",token,json={"decision":decision})["message"])
+    except Exception as e: st.error(str(e))
 
-            if pending_error:
-                st.error(pending_error)
-            elif pending_data:
-                st.dataframe(pending_data, use_container_width=True, hide_index=True)
-                if "HR Manager" in hr_role:
-                    st.subheader("Leave Decision")
-                    leave_id = st.text_input(
-                        "Leave ID", placeholder="Example: LEV00800", key="hr_decision_leave_id"
-                    )
-                    decision = st.selectbox(
-                        "Decision", ["Approved", "Rejected"], key="hr_leave_decision"
-                    )
-                    if st.button("Submit Decision", use_container_width=True):
-                        if leave_id.strip():
-                            with st.spinner("Updating leave request..."):
-                                decision_result, decision_error = submit_leave_decision(
-                                    leave_id.strip(), verified_hr_id, decision
-                                )
-                            if decision_error:
-                                st.error(decision_error)
-                            else:
-                                st.success("Leave decision submitted successfully.")
-                                st.json(decision_result)
-                                st.session_state.refresh_hr_requests = True
-                                st.rerun()
-                        else:
-                            st.warning("Please enter a Leave ID.")
-                else:
-                    st.info(
-                        "HR Executives can view pending requests. "
-                        "Only HR Managers can approve or reject."
-                    )
-            else:
-                st.info("There are no pending leave requests.")
+elif page == "User Agreement Management":
+    st.subheader("Publish a new User Agreement")
+    with st.form("publish_agreement"):
+        version=st.text_input("Version",placeholder="1.0")
+        title=st.text_input("Agreement title")
+        content=st.text_area("Agreement content",height=260)
+        publish=st.form_submit_button("Publish agreement",type="primary")
+    if publish:
+        try: st.success(api("POST","/hr/agreements/publish",token,json={"version":version,"title":title,"content":content})["message"])
+        except Exception as e: st.error(str(e))
 
-    st.warning(
-        "Security note: current employee and HR screens use manually entered IDs. "
-        "Before production, add authenticated login and enforce employee ownership and "
-        "HR role permissions in the FastAPI backend."
-    )
+else:
+    st.info("This section is reserved for the next implementation step. The navigation is role-restricted; corresponding backend APIs will be added before enabling data access.")
